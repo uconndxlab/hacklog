@@ -1,23 +1,7 @@
 {{-- Task card for project board view --}}
-{{-- Left strip: Jira-style card color when set; otherwise status color --}}
+{{-- Left strip: Jira-style card color when set --}}
 @php
     $taskCardColor = $task->color;
-    if ($taskCardColor) {
-        $taskCardBorder = $taskCardColor;
-        $taskCardBorderWidth = '6px';
-    } elseif ($task->status === 'planned') {
-        $taskCardBorder = '#6c757d';
-        $taskCardBorderWidth = '3px';
-    } elseif ($task->status === 'active') {
-        $taskCardBorder = '#198754';
-        $taskCardBorderWidth = '3px';
-    } elseif ($task->status === 'awaiting_feedback') {
-        $taskCardBorder = '#ffc107';
-        $taskCardBorderWidth = '3px';
-    } else {
-        $taskCardBorder = '#0d6efd';
-        $taskCardBorderWidth = '3px';
-    }
 @endphp
 <div class="card mb-2 task-card shadow-sm{{ $taskCardColor ? ' task-card--colored' : '' }}"
      data-task-id="{{ $task->id }}"
@@ -25,7 +9,7 @@
      data-position="{{ $task->position }}"
      @if($taskCardColor) data-task-color="{{ $taskCardColor }}" @endif
      draggable="true"
-     style="cursor: grab; border-left: {{ $taskCardBorderWidth }} solid {{ $taskCardBorder }};">
+     style="cursor: grab;@if($taskCardColor) border-left: 6px solid {{ $taskCardColor }};@endif">
 
     {{-- Card Header with Assignment and Status --}}
     <div class="card-header bg-light py-1 px-2 d-flex justify-content-between align-items-center" style="border-bottom: 1px solid rgba(0,0,0,.125);">
@@ -109,10 +93,6 @@
 
         {{-- Key Information - Compact Layout --}}
         <div class="mb-2">
-            @if($taskCardColor)
-                <span class="task-color-label me-1 mb-1" style="--task-color: {{ $taskCardColor }};" title="{{ $taskCardColor }}">Color</span>
-            @endif
-
             {{-- Phase Badge --}}
             @if($task->phase)
                 <span class="badge bg-light text-dark border me-1 mb-1" style="font-size: 0.7rem; font-weight: normal;">
