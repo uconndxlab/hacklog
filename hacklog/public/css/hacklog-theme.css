@@ -1474,6 +1474,77 @@ body.theme-dark trix-toolbar .trix-input--dialog {
     padding: 0.5rem;
 }
 
+/* Jira-style label chip on board cards */
+.task-color-label {
+    display: inline-block;
+    font-size: 0.65rem;
+    font-weight: 600;
+    line-height: 1.2;
+    padding: 0.15rem 0.4rem;
+    border-radius: 0.2rem;
+    color: color-mix(in srgb, var(--task-color) 75%, #000);
+    background-color: color-mix(in srgb, var(--task-color) 22%, #fff);
+    border: 1px solid color-mix(in srgb, var(--task-color) 35%, transparent);
+    vertical-align: middle;
+}
+
+body.theme-dark .task-color-label {
+    color: color-mix(in srgb, var(--task-color) 55%, #fff);
+    background-color: color-mix(in srgb, var(--task-color) 28%, #232a36);
+    border-color: color-mix(in srgb, var(--task-color) 40%, transparent);
+}
+
+.task-color-swatch {
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.2);
+    vertical-align: -0.05rem;
+    flex-shrink: 0;
+}
+
+.task-color-swatch--picker {
+    width: 1.35rem;
+    height: 1.35rem;
+    cursor: pointer;
+    vertical-align: middle;
+}
+
+.task-color-option {
+    cursor: pointer;
+    line-height: 0;
+}
+
+.task-color-option:has(input:checked) .task-color-swatch--picker,
+.task-color-option:has(input:checked) .task-color-clear {
+    outline: 2px solid var(--bs-primary, #0d6efd);
+    outline-offset: 2px;
+}
+
+.task-color-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 1.35rem;
+    padding: 0 0.45rem;
+    font-size: 0.7rem;
+    border: 1px solid rgba(0, 0, 0, 0.2);
+    border-radius: 0.25rem;
+    background: #fff;
+    color: #6c757d;
+}
+
+body.theme-dark .task-color-swatch {
+    border-color: rgba(255, 255, 255, 0.35);
+}
+
+body.theme-dark .task-color-clear {
+    background: #232a36;
+    border-color: rgba(255, 255, 255, 0.15);
+    color: #b8bcc6;
+}
+
 /* ============================================
 
 /* ============================================

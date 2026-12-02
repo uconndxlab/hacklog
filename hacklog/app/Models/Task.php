@@ -50,6 +50,24 @@ class Task extends Model
         'xl' => 8,
     ];
 
+    /**
+     * Preset hex colors for task color coordination
+     */
+    const COLOR_PRESETS = [
+        '#dc3545', // red
+        '#fd7e14', // orange
+        '#ffc107', // yellow
+        '#198754', // green
+        '#0d6efd', // blue
+        '#6f42c1', // purple
+        '#6c757d', // gray
+    ];
+
+    /**
+     * Validation rule for optional #RRGGBB task color
+     */
+    const COLOR_RULE = ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'];
+
     protected $fillable = [
         'phase_id',
         'column_id',
@@ -58,6 +76,7 @@ class Task extends Model
         'status',
         'priority',
         'weight',
+        'color',
         'position',
         'start_date',
         'due_date',
@@ -70,6 +89,7 @@ class Task extends Model
         'status' => 'string',
         'priority' => 'string',
         'weight' => 'string',
+        'color' => 'string',
         'position' => 'integer',
         'start_date' => 'date',
         'due_date' => 'date',

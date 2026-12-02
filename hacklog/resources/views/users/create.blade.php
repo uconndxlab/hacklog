@@ -15,7 +15,7 @@
         <div class="mb-4">
             <h1 class="mb-1">Create User</h1>
             <p class="text-muted mb-0">
-                @if(config('hacklog_auth.driver') === 'cas')
+                @if(config('hacklog_auth.driver') === 'entra')
                     Add a new team member using their NetID
                 @else
                     Add a new team member with email and password
@@ -39,8 +39,8 @@
                 <form action="{{ route('users.store') }}" method="POST" id="createUserForm">
                     @csrf
 
-                    @if(config('hacklog_auth.driver') === 'cas')
-                        {{-- CAS Authentication: Search for user by NetID --}}
+                    @if(config('hacklog_auth.driver') === 'entra')
+                        {{-- Entra Authentication: Search for user by NetID --}}
                         <div class="mb-3">
                             <label for="search" class="form-label">Search User</label>
                             <div class="input-group">
@@ -194,7 +194,7 @@
                     </div>
 
                     <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-primary" id="submitBtn" @if(config('hacklog_auth.driver') === 'cas') disabled @endif>
+                        <button type="submit" class="btn btn-primary" id="submitBtn" @if(config('hacklog_auth.driver') === 'entra') disabled @endif>
                             Create User
                         </button>
                         <a href="{{ route('users.index') }}" class="btn btn-outline-secondary">Cancel</a>
@@ -206,13 +206,13 @@
         <div class="card mt-3">
             <div class="card-body">
                 <h6 class="card-title">How This Works</h6>
-                @if(config('hacklog_auth.driver') === 'cas')
+                @if(config('hacklog_auth.driver') === 'entra')
                     <ul class="mb-0">
                         <li>Search for a user by name or NetID</li>
                         <li>Select the user from the search results</li>
                         <li>Their name and email will be automatically populated from the directory</li>
                         <li>Choose their role and activation status</li>
-                        <li>The user will be able to log in using their NetID via CAS authentication</li>
+                        <li>The user will be able to log in using their NetID via Entra authentication</li>
                     </ul>
                 @else
                     <ul class="mb-0">
@@ -227,7 +227,7 @@
     </div>
 </div>
 
-@if(config('hacklog_auth.driver') === 'cas')
+@if(config('hacklog_auth.driver') === 'entra')
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const searchInput = document.getElementById('search');

@@ -9,11 +9,12 @@
     ],
     "license": "MIT",
     "require": {
-        "php": "^8.2",
-        "directorytree/ldaprecord-laravel": "^3.4",
-        "laravel/framework": "^12.0",
-        "laravel/tinker": "^2.10.1",
-        "uconndxlab/laravel-cas": "^1.0"
+        "php": "^8.3",
+        "directorytree/ldaprecord-laravel": "^4.0",
+        "laravel/framework": "^13.0",
+        "laravel/socialite": "^5.33",
+        "laravel/tinker": "^3.0",
+        "socialiteproviders/openidconnect": "^1.0"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
@@ -22,7 +23,7 @@
         "laravel/sail": "^1.41",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
-        "phpunit/phpunit": "^11.5.3"
+        "phpunit/phpunit": "^12.0"
     },
     "autoload": {
         "psr-4": {
@@ -81,17 +82,14 @@
         "optimize-autoloader": true,
         "preferred-install": "dist",
         "sort-packages": true,
+        "platform": {
+            "php": "8.3.37"
+        },
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
         }
     },
     "minimum-stability": "stable",
-    "prefer-stable": true,
-    "repositories": [
-        {
-            "type": "vcs",
-            "url": "https://github.com/uconndxlab/laravel-cas"
-        }
-    ]
+    "prefer-stable": true
 }

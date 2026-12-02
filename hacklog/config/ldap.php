@@ -35,8 +35,8 @@ return [
             'port' => env('LDAP_DEFAULT_PORT', 636),
             'base_dn' => env('LDAP_DEFAULT_BASE_DN', 'dc=uconn,dc=edu'),
             'timeout' => env('LDAP_DEFAULT_TIMEOUT', 5),
-            'use_ssl' => env('LDAP_DEFAULT_SSL', false),
             'use_tls' => env('LDAP_DEFAULT_TLS', false),
+            'use_starttls' => env('LDAP_DEFAULT_STARTTLS', false),
             'use_sasl' => env('LDAP_DEFAULT_SASL', false),
             'sasl_options' => [
                 // 'mech' => 'GSSAPI',

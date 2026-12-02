@@ -1,15 +1,15 @@
 {{-- Task card for project board view --}}
-<div class="card mb-2 task-card shadow-sm"
+{{-- Left strip: Jira-style card color when set --}}
+@php
+    $taskCardColor = $task->color;
+@endphp
+<div class="card mb-2 task-card shadow-sm{{ $taskCardColor ? ' task-card--colored' : '' }}"
      data-task-id="{{ $task->id }}"
      data-column-id="{{ $task->column_id }}"
      data-position="{{ $task->position }}"
+     @if($taskCardColor) data-task-color="{{ $taskCardColor }}" @endif
      draggable="true"
-     style="cursor: grab; border-left: 3px solid
-        @if($task->status === 'planned') #6c757d
-        @elseif($task->status === 'active') #198754
-        @elseif($task->status === 'awaiting_feedback') #ffc107
-        @else #0d6efd
-        @endif;">
+     style="cursor: grab;@if($taskCardColor) border-left: 6px solid {{ $taskCardColor }};@endif">
 
     {{-- Card Header with Assignment and Status --}}
     <div class="card-header bg-light py-1 px-2 d-flex justify-content-between align-items-center" style="border-bottom: 1px solid rgba(0,0,0,.125);">

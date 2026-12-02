@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', config('hacklog_auth.driver') === 'cas' ? 'NetID Login' : 'Login')
+@section('title', config('hacklog_auth.driver') === 'entra' ? 'NetID Login' : 'Login')
 
 @section('content')
 <div class="row justify-content-center">
     <div class="col-md-6">
-        @if(config('hacklog_auth.driver') === 'cas')
-            {{-- CAS Login --}}
+        @if(config('hacklog_auth.driver') === 'entra')
+            {{-- Entra Login --}}
             <div class="mb-4">
                 <h1 class="mb-1">NetID Login</h1>
                 <p class="text-muted">Sign in with your University NetID</p>
@@ -36,7 +36,7 @@
                         </ol>
                     </div>
 
-                    @if(!config('hacklog_auth.cas_auto_create_users'))
+                    @if(!config('hacklog_auth.auto_create_users'))
                         <div class="alert alert-info">
                             <strong>Note:</strong> Only authorized users with existing accounts can access Hacklog.
                             If you need access, please contact an administrator.
@@ -44,7 +44,7 @@
                     @endif
 
                     <div class="d-grid">
-                        <a href="{{ route('login.cas') }}" class="btn btn-primary btn-lg">
+                        <a href="{{ route('entra.redirect') }}" class="btn btn-primary btn-lg">
                             Log in with NetID
                         </a>
                     </div>

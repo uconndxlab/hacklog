@@ -122,6 +122,13 @@
             </div>
 
             <div class="mb-3">
+                @include('partials.task-color-picker', [
+                    'colorValue' => $task->color ?? '',
+                    'pickerId' => 'edit-task-color',
+                ])
+            </div>
+
+            <div class="mb-3">
                 <label class="form-label">Assign To</label>
                 @include('partials.user-picker', [
                     'users' => $users,
