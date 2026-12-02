@@ -6,6 +6,8 @@
         $activeTab = 'details';
     }
     $isGlobalModal = request()->query('global_modal') === '1';
+    // Board + FAB modals can both be in the DOM; Trix binds by input id.
+    $descriptionInputId = $isGlobalModal ? 'task-description-global' : 'task-description';
     $formAction = $isEdit
         ? route('projects.board.tasks.update', [$project, $task])
         : route('projects.board.tasks.store', $project);
@@ -271,14 +273,14 @@
 
         {{-- Description --}}
         <div class="mb-3">
-            <label for="description" class="form-label">Description</label>
+            <label for="{{ $descriptionInputId }}" class="form-label">Description</label>
             <input
-                id="description"
+                id="{{ $descriptionInputId }}"
                 type="hidden"
                 name="description"
                 value="{{ old('description', $isEdit ? $task->description : '') }}">
             <trix-editor
-                input="description"
+                input="{{ $descriptionInputId }}"
                 class="@error('description') is-invalid @enderror"
                 style="min-height: 120px;"></trix-editor>
             @error('description')
@@ -986,7 +988,7 @@ function deleteAttachment(deleteUrl, attachmentId) {
 
 // Trix inline attachment handling
 (function() {
-    const trixEditor = document.querySelector('trix-editor[input="description"]');
+    const trixEditor = document.querySelector('trix-editor[input="{{ $descriptionInputId }}"]');
     if (!trixEditor) {
         console.error('Trix editor not found');
         return;
