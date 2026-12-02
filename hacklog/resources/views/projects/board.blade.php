@@ -940,6 +940,7 @@ document.body.addEventListener('htmx:afterSwap', function(evt) {
     });
 
     function resetDragState() {
+        const clearAfterDrag = draggedTasks.length === 1;
         draggedTasks.forEach(card => {
             card.style.opacity = '';
             card.classList.remove('dragging');
@@ -950,6 +951,7 @@ document.body.addEventListener('htmx:afterSwap', function(evt) {
         draggedTask = null;
         lastDropColumn = null;
         lastDropPosition = -1;
+        if (clearAfterDrag) clearSelection();
     }
 })();
 
