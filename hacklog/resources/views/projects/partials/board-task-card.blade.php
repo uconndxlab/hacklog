@@ -1,15 +1,31 @@
 {{-- Task card for project board view --}}
-<div class="card mb-2 task-card shadow-sm"
+{{-- Left strip: Jira-style card color when set; otherwise status color --}}
+@php
+    $taskCardColor = $task->color;
+    if ($taskCardColor) {
+        $taskCardBorder = $taskCardColor;
+        $taskCardBorderWidth = '6px';
+    } elseif ($task->status === 'planned') {
+        $taskCardBorder = '#6c757d';
+        $taskCardBorderWidth = '3px';
+    } elseif ($task->status === 'active') {
+        $taskCardBorder = '#198754';
+        $taskCardBorderWidth = '3px';
+    } elseif ($task->status === 'awaiting_feedback') {
+        $taskCardBorder = '#ffc107';
+        $taskCardBorderWidth = '3px';
+    } else {
+        $taskCardBorder = '#0d6efd';
+        $taskCardBorderWidth = '3px';
+    }
+@endphp
+<div class="card mb-2 task-card shadow-sm{{ $taskCardColor ? ' task-card--colored' : '' }}"
      data-task-id="{{ $task->id }}"
      data-column-id="{{ $task->column_id }}"
      data-position="{{ $task->position }}"
+     @if($taskCardColor) data-task-color="{{ $taskCardColor }}" @endif
      draggable="true"
-     style="cursor: grab; border-left: 3px solid
-        @if($task->status === 'planned') #6c757d
-        @elseif($task->status === 'active') #198754
-        @elseif($task->status === 'awaiting_feedback') #ffc107
-        @else #0d6efd
-        @endif;">
+     style="cursor: grab; border-left: {{ $taskCardBorderWidth }} solid {{ $taskCardBorder }};">
 
     {{-- Card Header with Assignment and Status --}}
     <div class="card-header bg-light py-1 px-2 d-flex justify-content-between align-items-center" style="border-bottom: 1px solid rgba(0,0,0,.125);">
@@ -87,15 +103,16 @@
                hx-push-url="{{ route('projects.board.tasks.edit', [$project, $task]) }}"
                style="display: block;">
                 <span class="badge bg-secondary text-white me-1" style="font-size: 0.65rem; font-weight: normal;">#{{ $task->id }}</span>
-                @if($task->color)
-                    <span class="task-color-swatch me-1" style="background-color: {{ $task->color }};" title="{{ $task->color }}"></span>
-                @endif
                 {{ $task->title }}
             </a>
         </h6>
 
         {{-- Key Information - Compact Layout --}}
         <div class="mb-2">
+            @if($taskCardColor)
+                <span class="task-color-label me-1 mb-1" style="--task-color: {{ $taskCardColor }};" title="{{ $taskCardColor }}">Color</span>
+            @endif
+
             {{-- Phase Badge --}}
             @if($task->phase)
                 <span class="badge bg-light text-dark border me-1 mb-1" style="font-size: 0.7rem; font-weight: normal;">

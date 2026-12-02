@@ -1474,6 +1474,26 @@ body.theme-dark trix-toolbar .trix-input--dialog {
     padding: 0.5rem;
 }
 
+/* Jira-style label chip on board cards */
+.task-color-label {
+    display: inline-block;
+    font-size: 0.65rem;
+    font-weight: 600;
+    line-height: 1.2;
+    padding: 0.15rem 0.4rem;
+    border-radius: 0.2rem;
+    color: color-mix(in srgb, var(--task-color) 75%, #000);
+    background-color: color-mix(in srgb, var(--task-color) 22%, #fff);
+    border: 1px solid color-mix(in srgb, var(--task-color) 35%, transparent);
+    vertical-align: middle;
+}
+
+body.theme-dark .task-color-label {
+    color: color-mix(in srgb, var(--task-color) 55%, #fff);
+    background-color: color-mix(in srgb, var(--task-color) 28%, #232a36);
+    border-color: color-mix(in srgb, var(--task-color) 40%, transparent);
+}
+
 .task-color-swatch {
     display: inline-block;
     width: 0.75rem;

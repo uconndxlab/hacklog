@@ -600,7 +600,13 @@ document.body.addEventListener('htmx:afterSwap', function(evt) {
     function applyCardStatus(card, status) {
         const style = statusStyles[status];
         if (!style) return;
-        card.style.borderLeft = '3px solid ' + style.border;
+        // Preserve Jira-style card color on the left strip when set.
+        const taskColor = card.getAttribute('data-task-color');
+        if (taskColor) {
+            card.style.borderLeft = '6px solid ' + taskColor;
+        } else {
+            card.style.borderLeft = '3px solid ' + style.border;
+        }
         const select = card.querySelector('select[name="status"]');
         if (!select) return;
         select.value = status;
