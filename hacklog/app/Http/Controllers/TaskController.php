@@ -50,6 +50,7 @@ class TaskController extends Controller
             'status' => ['required', Rule::in(Task::STATUSES)],
             'priority' => ['nullable', Rule::in(Task::PRIORITY_VALUES)],
             'weight' => ['nullable', Rule::in(Task::WEIGHT_VALUES)],
+            'color' => Task::COLOR_RULE,
             'start_date' => 'nullable|date',
             'due_date' => 'nullable|date|after_or_equal:start_date',
             'assignees' => 'nullable|array',
@@ -123,6 +124,7 @@ class TaskController extends Controller
             'status' => ['required', Rule::in(Task::STATUSES)],
             'priority' => ['nullable', Rule::in(Task::PRIORITY_VALUES)],
             'weight' => ['nullable', Rule::in(Task::WEIGHT_VALUES)],
+            'color' => Task::COLOR_RULE,
             'assignees' => 'nullable|array',
             'assignees.*' => 'exists:users,id',
         ]);

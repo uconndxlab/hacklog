@@ -30,6 +30,9 @@
                         @endif">
                         {{ ucfirst($task->status) }}
                     </span>
+                    @if($task->color)
+                        <span class="task-color-swatch align-middle ms-1" style="background-color: {{ $task->color }};" title="{{ $task->color }}"></span>
+                    @endif
                 </p>
             </div>
             @if($phase)
@@ -73,6 +76,14 @@
 
                     <dt class="col-sm-3">Column</dt>
                     <dd class="col-sm-9">{{ $task->column->name }}</dd>
+
+                    @if($task->color)
+                        <dt class="col-sm-3">Color</dt>
+                        <dd class="col-sm-9">
+                            <span class="task-color-swatch me-1" style="background-color: {{ $task->color }};"></span>
+                            {{ $task->color }}
+                        </dd>
+                    @endif
 
                     @if($task->users->isNotEmpty())
                         <dt class="col-sm-3">Assigned To</dt>

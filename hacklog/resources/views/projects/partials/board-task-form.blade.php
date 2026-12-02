@@ -317,6 +317,13 @@
             </div>
         </div>
 
+        <div class="mb-3">
+            @include('partials.task-color-picker', [
+                'colorValue' => $isEdit ? ($task->color ?? '') : '',
+                'pickerId' => 'board-task-color',
+            ])
+        </div>
+
         {{-- Dates in columnar layout --}}
         <div class="row mb-3">
             @if(!Auth::user()->isClient())
