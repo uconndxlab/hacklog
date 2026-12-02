@@ -1,6 +1,10 @@
 {{-- Task creation/edit form for board modal --}}
 @php
     $isEdit = isset($task);
+    // Description moved into Details; keep old description deep-links working.
+    if (($activeTab ?? 'details') === 'description') {
+        $activeTab = 'details';
+    }
     $isGlobalModal = request()->query('global_modal') === '1';
     $formAction = $isEdit
         ? route('projects.board.tasks.update', [$project, $task])
@@ -146,18 +150,6 @@
                 </button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link {{ ($activeTab ?? 'details') === 'description' ? 'active' : '' }}"
-                        id="description-tab"
-                        data-bs-toggle="tab"
-                        data-bs-target="#description-tab-content"
-                        type="button"
-                        role="tab"
-                        aria-controls="description-tab-content"
-                        aria-selected="{{ ($activeTab ?? 'details') === 'description' ? 'true' : 'false' }}">
-                    Description
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
                 <button class="nav-link {{ ($activeTab ?? 'details') === 'discussion' ? 'active' : '' }}"
                         id="discussion-tab"
                         data-bs-toggle="tab"
@@ -251,46 +243,6 @@
             @enderror
         </div>
 
-        {{-- Status and Column in columnar layout --}}
-        <div class="row mb-3">
-            <div class="col-md-6">
-                <label for="status" class="form-label">Status</label>
-                <select
-                    class="form-select @error('status') is-invalid @enderror"
-                    id="status"
-                    name="status"
-                    required>
-                    <option value="planned" {{ old('status', $isEdit ? $task->status : $defaultStatus) === 'planned' ? 'selected' : '' }}>Planned</option>
-                    <option value="active" {{ old('status', $isEdit ? $task->status : $defaultStatus) === 'active' ? 'selected' : '' }}>Active</option>
-                    <option value="awaiting_feedback" {{ old('status', $isEdit ? $task->status : $defaultStatus) === 'awaiting_feedback' ? 'selected' : '' }}>Awaiting Feedback</option>
-                    <option value="completed" {{ old('status', $isEdit ? $task->status : $defaultStatus) === 'completed' ? 'selected' : '' }}>Completed</option>
-                </select>
-                @error('status')
-                    <div class="invalid-feedback">{{ $message }}</div>
-                @enderror
-            </div>
-
-            @if($isEdit)
-                <div class="col-md-6">
-                    <label for="column_id_select" class="form-label">Column</label>
-                    <select
-                        class="form-select @error('column_id') is-invalid @enderror"
-                        id="column_id_select"
-                        name="column_id"
-                        required>
-                        @foreach($columns as $col)
-                            <option value="{{ $col->id }}" {{ $task->column_id == $col->id ? 'selected' : '' }}>
-                                {{ $col->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                    @error('column_id')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-            @endif
-        </div>
-
         {{-- Priority and Weight --}}
         <div class="row mb-3">
             <div class="col-6">
@@ -315,6 +267,23 @@
                 </select>
                 @error('weight') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
+        </div>
+
+        {{-- Description --}}
+        <div class="mb-3">
+            <label for="description" class="form-label">Description</label>
+            <input
+                id="description"
+                type="hidden"
+                name="description"
+                value="{{ old('description', $isEdit ? $task->description : '') }}">
+            <trix-editor
+                input="description"
+                class="@error('description') is-invalid @enderror"
+                style="min-height: 120px;"></trix-editor>
+            @error('description')
+                <div class="invalid-feedback d-block">{{ $message }}</div>
+            @enderror
         </div>
 
         <div class="mb-3">
@@ -360,6 +329,46 @@
                 If no dates are set, this task will inherit the phase's date range.
             </div>
         @endif
+
+        {{-- Status and Column --}}
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <label for="status" class="form-label">Status</label>
+                <select
+                    class="form-select @error('status') is-invalid @enderror"
+                    id="status"
+                    name="status"
+                    required>
+                    <option value="planned" {{ old('status', $isEdit ? $task->status : $defaultStatus) === 'planned' ? 'selected' : '' }}>Planned</option>
+                    <option value="active" {{ old('status', $isEdit ? $task->status : $defaultStatus) === 'active' ? 'selected' : '' }}>Active</option>
+                    <option value="awaiting_feedback" {{ old('status', $isEdit ? $task->status : $defaultStatus) === 'awaiting_feedback' ? 'selected' : '' }}>Awaiting Feedback</option>
+                    <option value="completed" {{ old('status', $isEdit ? $task->status : $defaultStatus) === 'completed' ? 'selected' : '' }}>Completed</option>
+                </select>
+                @error('status')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
+            </div>
+
+            @if($isEdit)
+                <div class="col-md-6">
+                    <label for="column_id_select" class="form-label">Column</label>
+                    <select
+                        class="form-select @error('column_id') is-invalid @enderror"
+                        id="column_id_select"
+                        name="column_id"
+                        required>
+                        @foreach($columns as $col)
+                            <option value="{{ $col->id }}" {{ $task->column_id == $col->id ? 'selected' : '' }}>
+                                {{ $col->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('column_id')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+            @endif
+        </div>
 
         {{-- Assignment (hidden for clients) --}}
         @if(!Auth::user()->isClient())
@@ -438,25 +447,6 @@
         @endif
 
 
-        {{-- Description editor (only for create mode, in edit mode it's in its own tab) --}}
-        @if(!$isEdit)
-        <div class="mb-3">
-            <label for="description" class="form-label">Description</label>
-            <input
-                id="description"
-                type="hidden"
-                name="description"
-                value="{{ old('description', '') }}">
-            <trix-editor
-                input="description"
-                class="@error('description') is-invalid @enderror"
-                style="min-height: 120px;"></trix-editor>
-            @error('description')
-                <div class="invalid-feedback d-block">{{ $message }}</div>
-            @enderror
-        </div>
-        @endif
-
         {{-- Task Metadata (only for edit mode) --}}
         @if($isEdit)
             <div class="card bg-light border-0 mb-3">
@@ -487,31 +477,6 @@
         @endif
 
         @if($isEdit)
-            </div>
-
-            {{-- Description Tab --}}
-            <div class="tab-pane fade {{ ($activeTab ?? 'details') === 'description' ? 'show active' : '' }}"
-                 id="description-tab-content"
-                 role="tabpanel"
-                 aria-labelledby="description-tab"
-                 style="padding: 1rem 1.5rem; height: 100%; overflow-y: auto;">
-
-                {{-- Description editor --}}
-                <div class="mb-3">
-                    <label for="description" class="form-label">Description</label>
-                    <input
-                        id="description"
-                        type="hidden"
-                        name="description"
-                        value="{{ old('description', $task->description) }}">
-                    <trix-editor
-                        input="description"
-                        class="@error('description') is-invalid @enderror"
-                        style="min-height: 120px;"></trix-editor>
-                    @error('description')
-                        <div class="invalid-feedback d-block">{{ $message }}</div>
-                    @enderror
-                </div>
             </div>
 
             {{-- Discussion Tab --}}
