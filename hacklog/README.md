@@ -23,18 +23,20 @@ Project management tool built with Laravel 12, Bootstrap 5, HTMX, and SQLite.
 | Interactivity | HTMX for inline updates; vanilla JS for drag-and-drop |
 | Database | SQLite |
 | Rich Text | Trix editor |
-| Auth | CAS (NetID) via `uconndxlab/laravel-cas`, with masquerade mode for local dev |
+| Auth | Microsoft Entra ID (NetID) via Socialite OIDC, with masquerade mode for local dev |
 | Directory | LDAP via `directorytree/ldaprecord-laravel` for user lookups |
 
 ## Authentication
 
-CAS-based single sign-on using CAS. No local password login (yet). Flow:
+Entra-based single sign-on via Socialite (`socialiteproviders/openidconnect`). Local email/password remains available when `AUTH_DRIVER=local`. Entra flow:
 
-1. User visits `/login` → redirected to CAS server
-2. CAS returns NetID → app checks for matching active local user
-3. If authorized, Laravel session is created
+1. User visits `/login` → clicks NetID login → `/entra/redirect`
+2. Entra returns claims → app resolves NetID and checks for matching active local user
+3. If authorized (or auto-create is enabled), Laravel session is created
 
-Set `CAS_MASQUERADE=<netid>` in `.env` to bypass CAS during local development.
+Access and permissions stay local: `users.netid`, `active`, roles (`admin`/`team`/`client`), and project sharing rules are unchanged.
+
+Set `ENTRA_MASQUERADE=<netid>` in `.env` to bypass Entra during local development.
 
 ## Roles
 

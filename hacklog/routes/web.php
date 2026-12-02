@@ -34,8 +34,8 @@ use Illuminate\Support\Facades\Route;
 
 $authDriver = config('hacklog_auth.driver', 'local');
 
-if ($authDriver === 'cas') {
-    require __DIR__.'/auth_cas.php';
+if ($authDriver === 'entra') {
+    require __DIR__.'/auth_entra.php';
 } else {
     require __DIR__.'/auth_local.php';
 }

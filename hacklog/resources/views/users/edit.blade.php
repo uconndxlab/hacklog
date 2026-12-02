@@ -23,8 +23,8 @@
                     @csrf
                     @method('PUT')
 
-                    @if(config('hacklog_auth.driver') === 'cas')
-                        {{-- CAS Authentication: Show NetID --}}
+                    @if(config('hacklog_auth.driver') === 'entra')
+                        {{-- Entra Authentication: Show NetID --}}
                         <div class="mb-3">
                             <label class="form-label">NetID</label>
                             <input 
@@ -171,7 +171,7 @@
             </div>
         </div>
 
-        @if(config('hacklog_auth.driver') === 'cas')
+        @if(config('hacklog_auth.driver') === 'entra')
             <div class="card mt-3">
                 <div class="card-body">
                     <h6 class="card-title">Directory Integration</h6>

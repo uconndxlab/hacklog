@@ -10,9 +10,9 @@ use Illuminate\Http\Request;
  * User Management Controller for Admins
  * 
  * Supports two authentication modes:
- * - CAS: Users identified by NetID with LDAP lookup for details
+ * - Entra: Users identified by NetID with LDAP lookup for details
  * - Local: Users with email/password credentials
- * 
+ *
  * The controller adapts based on config('hacklog_auth.driver').
  */
 class UsersController extends Controller
@@ -65,15 +65,15 @@ class UsersController extends Controller
 
     /**
      * Store a newly created user.
-     * For CAS: NetID is required, name/email are looked up via LDAP.
+     * For Entra: NetID is required, name/email are looked up via LDAP.
      * For Local: Name, email, and password are required.
      */
     public function store(Request $request)
     {
         \Log::info('User creation attempt', ['request_data' => $request->except('password', 'password_confirmation')]);
 
-        if (config('hacklog_auth.driver') === 'cas') {
-            // CAS Authentication - NetID + LDAP lookup
+        if (config('hacklog_auth.driver') === 'entra') {
+            // Entra Authentication - NetID + LDAP lookup
             $validated = $request->validate([
                 'netid' => 'required|string|max:255|unique:users',
                 'nicknames' => 'nullable|string|max:500',
@@ -81,7 +81,7 @@ class UsersController extends Controller
                 'active' => 'nullable|boolean',
             ]);
 
-            \Log::info('Validation passed (CAS)', ['validated' => $validated]);
+            \Log::info('Validation passed (Entra)', ['validated' => $validated]);
 
             // Look up user details from LDAP
             $ldapData = $this->ldapService->lookupUser($validated['netid']);
@@ -103,7 +103,7 @@ class UsersController extends Controller
                 'email' => $ldapData['email'],
                 'role' => $validated['role'],
                 'active' => $request->boolean('active', true),
-                'password' => '', // Not used for CAS authentication
+                'password' => '', // Not used for Entra authentication
             ];
 
             $successMessage = 'User created successfully with details from directory.';
@@ -158,13 +158,13 @@ class UsersController extends Controller
 
     /**
      * Update the specified user.
-     * For CAS: Allow updating role and active status. Name/email can be refreshed from LDAP.
+     * For Entra: Allow updating role and active status. Name/email can be refreshed from LDAP.
      * For Local: Allow updating name, email, password, role, and active status.
      */
     public function update(Request $request, User $user)
     {
-        if (config('hacklog_auth.driver') === 'cas') {
-            // CAS Authentication - limited fields + optional LDAP refresh
+        if (config('hacklog_auth.driver') === 'entra') {
+            // Entra Authentication - limited fields + optional LDAP refresh
             $validated = $request->validate([
                 'role' => 'required|in:admin,team,client',
                 'nicknames' => 'nullable|string|max:500',
