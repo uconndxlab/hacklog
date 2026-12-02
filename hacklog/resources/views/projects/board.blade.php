@@ -185,7 +185,7 @@
 @else
     <span id="board-selection-count" class="visually-hidden" role="status" aria-live="polite"></span>
     <div id="board-move-error" class="alert alert-danger" role="alert" hidden></div>
-    <div class="board-container {{ $columns->count() <= 4 ? 'board-container--fill' : '' }}" id="board-container">
+    <div class="board-container" id="board-container">
         @foreach($columns as $column)
             <div class="board-column-wrapper">
                 @include('projects.partials.board-column', [

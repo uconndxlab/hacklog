@@ -2469,14 +2469,8 @@ body.theme-dark .tabulator-edit-list-item:hover {
 }
 
 .board-column-wrapper {
-    flex: 0 0 320px;
+    flex: 1 0 320px;
     min-width: 320px;
-    max-width: 320px;
-}
-
-.board-container--fill .board-column-wrapper {
-    flex: 1 1 0;
-    max-width: none;
 }
 
 .board-column.drop-target {
