@@ -28,6 +28,9 @@
         : ($byTeam
             ? $rows->count().' staff member'.($rows->count() === 1 ? '' : 's').', '.$totalAssignments.' project team assignment'.($totalAssignments === 1 ? '' : 's')
             : $rows->count().' staff member'.($rows->count() === 1 ? '' : 's').', '.$totalAssignments.' assignment'.($totalAssignments === 1 ? '' : 's').' from open work and completions in the last 20 days');
+    $segBase = 'px-3 py-1.5 rounded-md text-xs font-medium transition-colors no-underline';
+    $segActive = 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-xs';
+    $segInactive = 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100';
 @endphp
 
 @include('reports.partials.nav', [
@@ -35,37 +38,31 @@
     'subtitle' => $subtitle,
 ])
 
-<ul class="nav nav-pills mb-4">
-    <li class="nav-item">
-        <a class="nav-link {{ ! $byTeam && ! $byLeader ? 'active' : '' }}"
+<div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+    <nav class="inline-flex flex-wrap items-center p-1 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800" aria-label="Workload grouping">
+        <a class="{{ $segBase }} {{ ! $byTeam && ! $byLeader ? $segActive : $segInactive }}"
            href="{{ route('reports.workload', $workloadQuery()) }}">
             By task assignment
         </a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link {{ $byTeam ? 'active' : '' }}"
+        <a class="{{ $segBase }} {{ $byTeam ? $segActive : $segInactive }}"
            href="{{ route('reports.workload', $workloadQuery(['by' => \App\Http\Controllers\ReportController::WORKLOAD_BY_TEAM])) }}">
             By project team
         </a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link {{ $byLeader ? 'active' : '' }}"
+        <a class="{{ $segBase }} {{ $byLeader ? $segActive : $segInactive }}"
            href="{{ route('reports.workload', $workloadQuery(['by' => \App\Http\Controllers\ReportController::WORKLOAD_BY_LEADER])) }}">
             By project leader
         </a>
-    </li>
-</ul>
+    </nav>
 
-<div class="d-flex flex-wrap align-items-center gap-2 mb-4">
-    <form method="GET" action="{{ route('reports.workload') }}" id="workload-launch-form" class="d-flex flex-wrap align-items-center gap-2">
+    <form method="GET" action="{{ route('reports.workload') }}" id="workload-launch-form" class="flex flex-wrap items-center gap-2">
         @foreach($byParam as $name => $value)
             <input type="hidden" name="{{ $name }}" value="{{ $value }}">
         @endforeach
         @if(request()->has('hide'))
             <input type="hidden" name="hide" value="{{ implode(',', $hiddenStatuses) }}">
         @endif
-        <label for="workload-launch-filter" class="small text-muted mb-0">Launch date</label>
-        <select id="workload-launch-filter" name="launch" class="form-select form-select-sm" style="width: auto; min-width: 11rem;">
+        <label for="workload-launch-filter" class="text-xs font-medium text-zinc-500 dark:text-zinc-400 m-0">Launch date</label>
+        <select id="workload-launch-filter" name="launch" class="hl-select !w-auto !py-1.5 !text-xs" style="min-width: 11rem;">
             @foreach(\App\Http\Controllers\ReportController::WORKLOAD_LAUNCH_OPTIONS as $value => $label)
                 <option value="{{ $value }}" @selected((string) $launchFilter === (string) $value)>
                     {{ $label }}
@@ -76,7 +73,7 @@
 </div>
 
 @if($legendStatuses->isNotEmpty())
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+    <div class="flex flex-wrap items-center gap-2 mb-5">
         @foreach($legendStatuses as $status => $label)
             @php
                 $isHidden = in_array($status, $hiddenStatuses, true);
@@ -88,36 +85,34 @@
                 ])));
             @endphp
             <a href="{{ $toggleUrl }}"
-               class="badge rounded-pill text-decoration-none report-status-toggle {{ $isHidden ? 'opacity-50' : '' }}">
+               class="hl-badge hl-badge-zinc no-underline report-status-toggle transition-opacity {{ $isHidden ? 'opacity-50' : '' }}">
                 <span class="report-status-swatch" style="background-color: {{ $statusColors[$status] ?? '#9ca3af' }};"></span>
-                <span class="{{ $isHidden ? 'text-decoration-line-through' : '' }}">{{ $label }}</span>
+                <span class="{{ $isHidden ? 'line-through' : '' }}">{{ $label }}</span>
             </a>
         @endforeach
 
         @if(count($hiddenStatuses) > 0)
-            <a href="{{ route('reports.workload', $workloadQuery(array_merge($byParam, ['hide' => '']))) }}" class="small text-muted">Show all</a>
+            <a href="{{ route('reports.workload', $workloadQuery(array_merge($byParam, ['hide' => '']))) }}" class="text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 ml-1 no-underline">Show all</a>
         @endif
     </div>
 @endif
 
 @if($rows->isEmpty())
-    <div class="card">
-        <div class="card-body text-center text-muted py-5">
-            {{ $byLeader ? 'No project leadership assignments found.' : ($byTeam ? 'No project team assignments found.' : 'No current task assignments found.') }}
-        </div>
-    </div>
+    @include('partials.empty-state', [
+        'message' => $byLeader ? 'No project leadership assignments found.' : ($byTeam ? 'No project team assignments found.' : 'No current task assignments found.')
+    ])
 @else
-    <div class="card">
-        <div class="list-group list-group-flush">
+    <div class="hl-card overflow-hidden">
+        <div class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
             @foreach($rows as $row)
                 @php $byStatus = $row->projects->groupBy('status'); @endphp
-                <div class="list-group-item d-flex align-items-center gap-3 py-3">
+                <div class="px-4 py-3 flex items-center gap-4 hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40 transition-colors">
                     <div class="report-workload-name">
-                        <a href="{{ route('users.show', $row->user) }}" class="fw-semibold text-decoration-none">
+                        <a href="{{ route('users.show', $row->user) }}" class="text-sm font-medium text-zinc-900 dark:text-zinc-100 hover:text-indigo-600 dark:hover:text-indigo-400 no-underline">
                             {{ $row->user->name }}
                         </a>
                     </div>
-                    <div class="flex-grow-1">
+                    <div class="flex-1 min-w-0">
                         <div class="report-workload-track">
                             @foreach(array_keys($statusLabels) as $status)
                                 @php
@@ -142,7 +137,7 @@
                             @endforeach
                         </div>
                     </div>
-                    <div class="report-workload-count fw-semibold">{{ $row->visible_count }}</div>
+                    <div class="report-workload-count text-sm font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums">{{ $row->visible_count }}</div>
                 </div>
             @endforeach
         </div>
@@ -150,8 +145,8 @@
 @endif
 
 <div id="workload-tooltip" class="report-workload-tooltip">
-    <div id="tt-status" class="fw-semibold small mb-1"></div>
-    <ul id="tt-projects" class="mb-0 ps-3 small"></ul>
+    <div id="tt-status" class="font-semibold text-xs mb-1"></div>
+    <ul id="tt-projects" class="m-0 pl-4 text-xs space-y-0.5"></ul>
 </div>
 @endsection
 

@@ -3,18 +3,22 @@
 @section('title', 'Create User')
 
 @section('content')
-<nav aria-label="breadcrumb">
-    <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a href="{{ route('users.index') }}">Users</a></li>
-        <li class="breadcrumb-item active" aria-current="page">Create User</li>
-    </ol>
-</nav>
+    {{-- Breadcrumb --}}
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400 list-none p-0 m-0">
+            <li>
+                <a href="{{ route('users.index') }}" class="hover:text-zinc-900 dark:hover:text-zinc-100 no-underline text-inherit">Users</a>
+            </li>
+            <li aria-hidden="true" class="text-zinc-300 dark:text-zinc-600">/</li>
+            <li class="text-zinc-900 dark:text-zinc-100 font-medium" aria-current="page">Create User</li>
+        </ol>
+    </nav>
 
-<div class="row">
-    <div class="col-lg-8">
-        <div class="mb-4">
-            <h1 class="mb-1">Create User</h1>
-            <p class="text-muted mb-0">
+    <div class="max-w-2xl">
+        {{-- Page Header --}}
+        <div class="mb-6">
+            <h1 class="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 m-0">Create User</h1>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1 mb-0">
                 @if(config('hacklog_auth.driver') === 'entra')
                     Add a new team member using their NetID
                 @else
@@ -23,151 +27,174 @@
             </p>
         </div>
 
-        <div class="card">
-            <div class="card-body">
-                @if ($errors->any())
-                    <div class="alert alert-danger">
-                        <strong>There were some errors with your submission:</strong>
-                        <ul class="mb-0 mt-2">
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
-
-                <form action="{{ route('users.store') }}" method="POST" id="createUserForm">
+        {{-- Form Card --}}
+        <div class="hl-card">
+            <div class="hl-card-body p-5">
+                <form action="{{ route('users.store') }}" method="POST" id="createUserForm" autocomplete="off" class="space-y-4">
                     @csrf
 
                     @if(config('hacklog_auth.driver') === 'entra')
                         {{-- Entra Authentication: Search for user by NetID --}}
-                        <div class="mb-3">
-                            <label for="search" class="form-label">Search User</label>
-                            <div class="input-group">
-                                <input 
-                                    type="text" 
-                                    class="form-control" 
-                                    id="search" 
+                        <div>
+                            <label for="search" class="hl-label">Search User</label>
+                            <div class="flex items-center gap-2">
+                                <input
+                                    type="text"
+                                    class="hl-input flex-1"
+                                    id="search"
                                     placeholder="Search by name or NetID"
-                                    autocomplete="off">
-                                <button type="button" class="btn btn-outline-secondary" id="searchBtn">
-                                    <i class="bi bi-search"></i> Search
+                                    autocomplete="off"
+                                    data-lpignore="true"
+                                    data-1p-ignore="true">
+                                <button type="button" class="hl-btn hl-btn-secondary shrink-0" id="searchBtn">
+                                    <svg class="w-4 h-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="9" cy="9" r="5.5"/>
+                                        <path d="m16.5 16.5-3.5-3.5"/>
+                                    </svg>
+                                    Search
                                 </button>
                             </div>
-                            <div class="form-text">Search by name or NetID to find users in the directory.</div>
+                            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1.5 mb-0">Search by name or NetID to find users in the directory.</p>
                         </div>
 
-                        <!-- Search results dropdown -->
-                        <div id="searchResults" class="list-group mb-3 d-none" style="max-height: 400px; overflow-y: auto;">
+                        {{-- Search results dropdown --}}
+                        <div id="searchResults" class="d-none rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 divide-y divide-zinc-100 dark:divide-zinc-800 overflow-y-auto shadow-sm" style="max-height: 400px;">
                         </div>
 
-                        <div class="mb-3">
-                            <label for="netid_display" class="form-label">Selected NetID</label>
-                            <input 
-                                type="text" 
-                                class="form-control @error('netid') is-invalid @enderror" 
-                                id="netid_display" 
-                                value="{{ old('netid') }}" 
+                        <div>
+                            <label for="netid_display" class="hl-label">Selected NetID</label>
+                            <input
+                                type="text"
+                                class="hl-input font-mono bg-zinc-50 dark:bg-zinc-900/60 @error('netid') !border-red-500 @enderror"
+                                id="netid_display"
+                                value="{{ old('netid') }}"
                                 readonly
                                 placeholder="Search and select a user above">
                             <input type="hidden" id="netid" name="netid" value="{{ old('netid') }}" required>
                             @error('netid')
-                                <div class="invalid-feedback d-block">{{ $message }}</div>
+                                <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
                             @enderror
                         </div>
 
-                        <!-- LDAP lookup result display -->
-                        <div id="userPreview" class="alert alert-info d-none">
-                            <h6>Directory Lookup Result:</h6>
-                            <p class="mb-1"><strong>Name:</strong> <span id="previewName"></span></p>
-                            <p class="mb-1"><strong>Email:</strong> <span id="previewEmail"></span></p>
-                            <p class="mb-1" id="previewDepartmentRow" style="display: none;"><strong>Department:</strong> <span id="previewDepartment"></span></p>
-                            <p class="mb-1" id="previewTitleRow" style="display: none;"><strong>Title:</strong> <span id="previewTitle"></span></p>
-                            <p class="mb-0" id="previewPhoneRow" style="display: none;"><strong>Phone:</strong> <span id="previewPhone"></span></p>
-                            <details class="mt-2">
-                                <summary class="text-muted small" style="cursor: pointer;">Raw LDAP Attributes (for testing)</summary>
-                                <pre id="previewRawAttributes" class="mt-2 mb-0 small" style="max-height: 300px; overflow-y: auto; background: #f8f9fa; padding: 10px; border-radius: 4px;"></pre>
+                        {{-- LDAP lookup result display --}}
+                        <div id="userPreview" class="d-none rounded-lg border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/70 dark:bg-indigo-950/30 p-4 text-sm text-zinc-800 dark:text-zinc-200">
+                            <h6 class="text-xs font-semibold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 mb-2">Directory Lookup Result</h6>
+                            <div class="space-y-1 text-[13px]">
+                                <p class="m-0"><span class="font-medium text-zinc-900 dark:text-zinc-100">Name:</span> <span id="previewName"></span></p>
+                                <p class="m-0"><span class="font-medium text-zinc-900 dark:text-zinc-100">Email:</span> <span id="previewEmail"></span></p>
+                                <p class="m-0" id="previewDepartmentRow" style="display: none;"><span class="font-medium text-zinc-900 dark:text-zinc-100">Department:</span> <span id="previewDepartment"></span></p>
+                                <p class="m-0" id="previewTitleRow" style="display: none;"><span class="font-medium text-zinc-900 dark:text-zinc-100">Title:</span> <span id="previewTitle"></span></p>
+                                <p class="m-0" id="previewPhoneRow" style="display: none;"><span class="font-medium text-zinc-900 dark:text-zinc-100">Phone:</span> <span id="previewPhone"></span></p>
+                            </div>
+                            <details class="mt-3">
+                                <summary class="text-xs text-zinc-500 dark:text-zinc-400 cursor-pointer select-none">Raw LDAP Attributes (for testing)</summary>
+                                <pre id="previewRawAttributes" class="mt-2 mb-0 text-xs font-mono bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 p-2.5 rounded overflow-y-auto" style="max-height: 300px;"></pre>
                             </details>
                         </div>
 
-                        <div id="lookupError" class="alert alert-warning d-none">
-                            <strong>Warning:</strong> <span id="errorMessage"></span>
+                        <div id="lookupError" class="hl-flash hl-flash-warning d-none !mb-0">
+                            <div class="hl-flash-body">
+                                <strong>Warning:</strong> <span id="errorMessage"></span>
+                            </div>
                         </div>
                     @else
                         {{-- Local Authentication: Manual entry --}}
-                        <div class="mb-3">
-                            <label for="name" class="form-label">Name</label>
-                            <input 
-                                type="text" 
-                                class="form-control @error('name') is-invalid @enderror" 
-                                id="name" 
-                                name="name" 
-                                value="{{ old('name') }}" 
+                        <div>
+                            <label for="name" class="hl-label">Name</label>
+                            <input
+                                type="text"
+                                class="hl-input @error('name') !border-red-500 @enderror"
+                                id="name"
+                                name="name"
+                                value="{{ old('name') }}"
+                                autocomplete="off"
+                                data-lpignore="true"
+                                data-1p-ignore="true"
                                 required>
                             @error('name')
-                                <div class="invalid-feedback">{{ $message }}</div>
+                                <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
                             @enderror
                         </div>
 
-                        <div class="mb-3">
-                            <label for="email" class="form-label">Email</label>
-                            <input 
-                                type="email" 
-                                class="form-control @error('email') is-invalid @enderror" 
-                                id="email" 
-                                name="email" 
-                                value="{{ old('email') }}" 
+                        <div>
+                            <label for="email" class="hl-label">Email</label>
+                            <input
+                                type="email"
+                                class="hl-input @error('email') !border-red-500 @enderror"
+                                id="email"
+                                name="email"
+                                value="{{ old('email') }}"
+                                autocomplete="off"
+                                data-lpignore="true"
+                                data-1p-ignore="true"
+                                readonly
+                                onfocus="this.removeAttribute('readonly');"
                                 required>
                             @error('email')
-                                <div class="invalid-feedback">{{ $message }}</div>
+                                <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
                             @enderror
                         </div>
 
-                        <div class="mb-3">
-                            <label for="password" class="form-label">Password</label>
-                            <input 
-                                type="password" 
-                                class="form-control @error('password') is-invalid @enderror" 
-                                id="password" 
-                                name="password" 
-                                required>
-                            @error('password')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                            <div class="form-text">Minimum 8 characters</div>
-                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="password" class="hl-label">Password</label>
+                                <input
+                                    type="password"
+                                    class="hl-input @error('password') !border-red-500 @enderror"
+                                    id="password"
+                                    name="password"
+                                    autocomplete="new-password"
+                                    data-lpignore="true"
+                                    data-1p-ignore="true"
+                                    readonly
+                                    onfocus="this.removeAttribute('readonly');"
+                                    required>
+                                @error('password')
+                                    <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
+                                @enderror
+                                <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1.5 mb-0">Minimum 8 characters</p>
+                            </div>
 
-                        <div class="mb-3">
-                            <label for="password_confirmation" class="form-label">Confirm Password</label>
-                            <input 
-                                type="password" 
-                                class="form-control" 
-                                id="password_confirmation" 
-                                name="password_confirmation" 
-                                required>
+                            <div>
+                                <label for="password_confirmation" class="hl-label">Confirm Password</label>
+                                <input
+                                    type="password"
+                                    class="hl-input"
+                                    id="password_confirmation"
+                                    name="password_confirmation"
+                                    autocomplete="new-password"
+                                    data-lpignore="true"
+                                    data-1p-ignore="true"
+                                    readonly
+                                    onfocus="this.removeAttribute('readonly');"
+                                    required>
+                            </div>
                         </div>
                     @endif
 
-                    <div class="mb-3">
-                        <label for="nicknames" class="form-label">Nicknames</label>
+                    <div>
+                        <label for="nicknames" class="hl-label">Nicknames</label>
                         <input
                             type="text"
-                            class="form-control @error('nicknames') is-invalid @enderror"
+                            class="hl-input @error('nicknames') !border-red-500 @enderror"
                             id="nicknames"
                             name="nicknames"
-                            value="{{ old('nicknames') }}">
+                            value="{{ old('nicknames') }}"
+                            autocomplete="off"
+                            data-lpignore="true"
+                            data-1p-ignore="true">
                         @error('nicknames')
-                            <div class="invalid-feedback">{{ $message }}</div>
+                            <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
                         @enderror
-                        <div class="form-text">Optional. Comma-separated. Used when searching for this user.</div>
+                        <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1.5 mb-0">Optional. Comma-separated. Used when searching for this user.</p>
                     </div>
 
-                    <div class="mb-3">
-                        <label for="role" class="form-label">Role</label>
-                        <select 
-                            class="form-select @error('role') is-invalid @enderror" 
-                            id="role" 
-                            name="role" 
+                    <div>
+                        <label for="role" class="hl-label">Role</label>
+                        <select
+                            class="hl-select @error('role') !border-red-500 @enderror"
+                            id="role"
+                            name="role"
                             required>
                             <option value="">Select Role</option>
                             <option value="team" {{ old('role') == 'team' ? 'selected' : '' }}>Team (Internal staff, sees all projects)</option>
@@ -175,39 +202,40 @@
                             <option value="admin" {{ old('role') == 'admin' ? 'selected' : '' }}>Admin (Full system access)</option>
                         </select>
                         @error('role')
-                            <div class="invalid-feedback">{{ $message }}</div>
+                            <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
                         @enderror
-                        <div class="form-text">Role determines default project visibility</div>
+                        <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1.5 mb-0">Role determines default project visibility</p>
                     </div>
 
-                    <div class="mb-3 form-check">
-                        <input 
-                            type="checkbox" 
-                            class="form-check-input" 
-                            id="active" 
-                            name="active" 
-                            value="1"
-                            {{ old('active', true) ? 'checked' : '' }}>
-                        <label class="form-check-label" for="active">
-                            Active
+                    <div class="pt-1">
+                        <label for="active" class="inline-flex items-center gap-2 cursor-pointer select-none">
+                            <input
+                                type="checkbox"
+                                class="h-4 w-4 rounded border-zinc-300 dark:border-zinc-700 text-indigo-600 focus:ring-indigo-500 dark:bg-zinc-900"
+                                id="active"
+                                name="active"
+                                value="1"
+                                {{ old('active', true) ? 'checked' : '' }}>
+                            <span class="text-sm font-medium text-zinc-800 dark:text-zinc-200">Active</span>
                         </label>
                     </div>
 
-                    <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-primary" id="submitBtn" @if(config('hacklog_auth.driver') === 'entra') disabled @endif>
+                    <div class="flex items-center gap-2 pt-2 border-t border-zinc-100 dark:border-zinc-800">
+                        <button type="submit" class="hl-btn hl-btn-primary" id="submitBtn" @if(config('hacklog_auth.driver') === 'entra') disabled @endif>
                             Create User
                         </button>
-                        <a href="{{ route('users.index') }}" class="btn btn-outline-secondary">Cancel</a>
+                        <a href="{{ route('users.index') }}" class="hl-btn hl-btn-secondary">Cancel</a>
                     </div>
                 </form>
             </div>
         </div>
 
-        <div class="card mt-3">
-            <div class="card-body">
-                <h6 class="card-title">How This Works</h6>
+        {{-- Info Card --}}
+        <div class="hl-card mt-4">
+            <div class="hl-card-body">
+                <h6 class="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2">How This Works</h6>
                 @if(config('hacklog_auth.driver') === 'entra')
-                    <ul class="mb-0">
+                    <ul class="list-disc pl-4 m-0 space-y-1 text-[13px] text-zinc-600 dark:text-zinc-400">
                         <li>Search for a user by name or NetID</li>
                         <li>Select the user from the search results</li>
                         <li>Their name and email will be automatically populated from the directory</li>
@@ -215,7 +243,7 @@
                         <li>The user will be able to log in using their NetID via Entra authentication</li>
                     </ul>
                 @else
-                    <ul class="mb-0">
+                    <ul class="list-disc pl-4 m-0 space-y-1 text-[13px] text-zinc-600 dark:text-zinc-400">
                         <li>Enter the user's name and email address</li>
                         <li>Set a temporary password (user can reset it later)</li>
                         <li>Choose their role and activation status</li>
@@ -225,7 +253,6 @@
             </div>
         </div>
     </div>
-</div>
 
 @if(config('hacklog_auth.driver') === 'entra')
 <script>
@@ -247,7 +274,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Search for users
     function performSearch() {
         const searchTerm = searchInput.value.trim();
-        
+
         if (!searchTerm || searchTerm.length < 2) {
             searchResults.classList.add('d-none');
             return;
@@ -255,7 +282,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // Show loading state
         searchBtn.disabled = true;
-        searchResults.innerHTML = '<div class="list-group-item">Searching...</div>';
+        searchResults.innerHTML = '<div class="px-3.5 py-2.5 text-sm text-zinc-500 dark:text-zinc-400">Searching...</div>';
         searchResults.classList.remove('d-none');
 
         // Make AJAX request to search users
@@ -275,13 +302,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 data.results.forEach(user => {
                     const item = document.createElement('a');
                     item.href = '#';
-                    item.className = 'list-group-item list-group-item-action';
+                    item.className = 'block px-3.5 py-2.5 hover:bg-zinc-50 dark:hover:bg-zinc-800/70 transition-colors no-underline';
                     item.innerHTML = `
-                        <div class="d-flex w-100 justify-content-between">
-                            <h6 class="mb-1">${escapeHtml(user.name)}</h6>
-                            <small class="text-muted">${escapeHtml(user.netid)}</small>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-sm font-medium text-zinc-900 dark:text-zinc-100">${escapeHtml(user.name)}</span>
+                            <span class="font-mono text-xs text-zinc-500 dark:text-zinc-400">${escapeHtml(user.netid)}</span>
                         </div>
-                        <small class="text-muted">${escapeHtml(user.email)}</small>
+                        <div class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">${escapeHtml(user.email)}</div>
                     `;
                     item.addEventListener('click', function(e) {
                         e.preventDefault();
@@ -290,11 +317,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     searchResults.appendChild(item);
                 });
             } else {
-                searchResults.innerHTML = '<div class="list-group-item">No users found matching your search.</div>';
+                searchResults.innerHTML = '<div class="px-3.5 py-2.5 text-sm text-zinc-500 dark:text-zinc-400">No users found matching your search.</div>';
             }
         })
         .catch(error => {
-            searchResults.innerHTML = '<div class="list-group-item text-danger">Error searching for users. Please try again.</div>';
+            searchResults.innerHTML = '<div class="px-3.5 py-2.5 text-sm text-red-600 dark:text-red-400">Error searching for users. Please try again.</div>';
         })
         .finally(() => {
             searchBtn.disabled = false;
@@ -308,7 +335,7 @@ document.addEventListener('DOMContentLoaded', function() {
         netidDisplay.value = user.netid;
         previewName.textContent = user.name;
         previewEmail.textContent = user.email;
-        
+
         // Show department if available
         if (user.department) {
             document.getElementById('previewDepartment').textContent = user.department;
@@ -316,7 +343,7 @@ document.addEventListener('DOMContentLoaded', function() {
         } else {
             document.getElementById('previewDepartmentRow').style.display = 'none';
         }
-        
+
         // Show title if available
         if (user.title) {
             document.getElementById('previewTitle').textContent = user.title;
@@ -324,7 +351,7 @@ document.addEventListener('DOMContentLoaded', function() {
         } else {
             document.getElementById('previewTitleRow').style.display = 'none';
         }
-        
+
         // Show phone if available
         if (user.phone) {
             document.getElementById('previewPhone').textContent = user.phone;
@@ -332,7 +359,7 @@ document.addEventListener('DOMContentLoaded', function() {
         } else {
             document.getElementById('previewPhoneRow').style.display = 'none';
         }
-        
+
         // Show raw attributes for testing
         if (user._raw_attributes) {
             document.getElementById('previewRawAttributes').textContent = JSON.stringify(user._raw_attributes, null, 2);
@@ -340,7 +367,7 @@ document.addEventListener('DOMContentLoaded', function() {
             // Fallback: show the entire user object
             document.getElementById('previewRawAttributes').textContent = JSON.stringify(user, null, 2);
         }
-        
+
         userPreview.classList.remove('d-none');
         lookupError.classList.add('d-none');
         searchResults.classList.add('d-none');

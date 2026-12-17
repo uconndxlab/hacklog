@@ -6,100 +6,109 @@
 @include('projects.partials.project-header')
 @include('projects.partials.project-nav', ['currentView' => 'settings'])
 
-<div class="row">
-    <div class="col-lg-8">
-        <div class="mb-4">
-            <h2 class="h4">Edit Phase: {{ $phase->name }}</h2>
+<div class="max-w-3xl">
+    <div class="mb-5">
+        <a href="{{ route('projects.phases.index', $project) }}" class="text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 no-underline">← Back to Phases</a>
+        <h2 class="text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 mt-1.5 mb-0">Edit Phase: {{ $phase->name }}</h2>
+    </div>
+
+    <div class="hl-card">
+        <div class="hl-card-body">
+            <form action="{{ route('projects.phases.update', [$project, $phase]) }}" method="POST" class="space-y-5">
+                @csrf
+                @method('PUT')
+
+                <div>
+                    <label for="name" class="hl-label">Phase Name</label>
+                    <input
+                        type="text"
+                        class="hl-input @error('name') !border-red-500 @enderror"
+                        id="name"
+                        name="name"
+                        value="{{ old('name', $phase->name) }}"
+                        required>
+                    @error('name')
+                        <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <label for="description" class="hl-label">Description</label>
+                    <input
+                        id="description"
+                        type="hidden"
+                        name="description"
+                        value="{{ old('description', $phase->description) }}">
+                    <trix-editor input="description" class="@error('description') is-invalid @enderror"></trix-editor>
+                    @error('description')
+                        <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <label for="status" class="hl-label">Status</label>
+                    <select
+                        class="hl-select @error('status') !border-red-500 @enderror"
+                        id="status"
+                        name="status"
+                        required>
+                        <option value="planned" {{ old('status', $phase->status) === 'planned' ? 'selected' : '' }}>Planned</option>
+                        <option value="active" {{ old('status', $phase->status) === 'active' ? 'selected' : '' }}>Active</option>
+                        <option value="completed" {{ old('status', $phase->status) === 'completed' ? 'selected' : '' }}>Completed</option>
+                    </select>
+                    @error('status')
+                        <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label for="start_date" class="hl-label">Start Date</label>
+                        <input
+                            type="date"
+                            class="hl-input @error('start_date') !border-red-500 @enderror"
+                            id="start_date"
+                            name="start_date"
+                            value="{{ old('start_date', $phase->start_date?->format('Y-m-d')) }}">
+                        @error('start_date')
+                            <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="end_date" class="hl-label">End Date</label>
+                        <input
+                            type="date"
+                            class="hl-input @error('end_date') !border-red-500 @enderror"
+                            id="end_date"
+                            name="end_date"
+                            value="{{ old('end_date', $phase->end_date?->format('Y-m-d')) }}">
+                        @error('end_date')
+                            <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+                    <button type="submit" class="hl-btn hl-btn-primary">Update Phase</button>
+                    <a href="{{ route('projects.board', ['project' => $project, 'phase' => $phase->id]) }}" class="hl-btn hl-btn-secondary">Cancel</a>
+                </div>
+            </form>
         </div>
+    </div>
 
-        <form action="{{ route('projects.phases.update', [$project, $phase]) }}" method="POST">
-            @csrf
-            @method('PUT')
-
-            <div class="mb-3">
-                <label for="name" class="form-label">Phase Name</label>
-                <input 
-                    type="text" 
-                    class="form-control @error('name') is-invalid @enderror" 
-                    id="name" 
-                    name="name" 
-                    value="{{ old('name', $phase->name) }}" 
-                    required>
-                @error('name')
-                    <div class="invalid-feedback">{{ $message }}</div>
-                @enderror
+    <div class="hl-card mt-6 border-red-200/80 dark:border-red-900/50">
+        <div class="hl-card-body flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100 m-0">Delete Phase</h3>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 mb-0">Remove this phase from the project.</p>
             </div>
-
-            <div class="mb-3">
-                <label for="description" class="form-label">Description</label>
-                <input 
-                    id="description" 
-                    type="hidden" 
-                    name="description" 
-                    value="{{ old('description', $phase->description) }}">
-                <trix-editor input="description" class="@error('description') is-invalid @enderror"></trix-editor>
-                @error('description')
-                    <div class="invalid-feedback d-block">{{ $message }}</div>
-                @enderror
-            </div>
-
-            <div class="mb-3">
-                <label for="status" class="form-label">Status</label>
-                <select 
-                    class="form-select @error('status') is-invalid @enderror" 
-                    id="status" 
-                    name="status" 
-                    required>
-                    <option value="planned" {{ old('status', $phase->status) === 'planned' ? 'selected' : '' }}>Planned</option>
-                    <option value="active" {{ old('status', $phase->status) === 'active' ? 'selected' : '' }}>Active</option>
-                    <option value="completed" {{ old('status', $phase->status) === 'completed' ? 'selected' : '' }}>Completed</option>
-                </select>
-                @error('status')
-                    <div class="invalid-feedback">{{ $message }}</div>
-                @enderror
-            </div>
-
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label for="start_date" class="form-label">Start Date</label>
-                    <input 
-                        type="date" 
-                        class="form-control @error('start_date') is-invalid @enderror" 
-                        id="start_date" 
-                        name="start_date" 
-                        value="{{ old('start_date', $phase->start_date?->format('Y-m-d')) }}">
-                    @error('start_date')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-
-                <div class="col-md-6 mb-3">
-                    <label for="end_date" class="form-label">End Date</label>
-                    <input 
-                        type="date" 
-                        class="form-control @error('end_date') is-invalid @enderror" 
-                        id="end_date" 
-                        name="end_date" 
-                        value="{{ old('end_date', $phase->end_date?->format('Y-m-d')) }}">
-                    @error('end_date')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-            </div>
-
-            <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-primary">Update Phase</button>
-                <a href="{{ route('projects.board', ['project' => $project, 'phase' => $phase->id]) }}" class="btn btn-secondary">Cancel</a>
-            </div>
-        </form>
-
-        <hr class="my-4">
-
-        <form action="{{ route('projects.phases.destroy', [$project, $phase]) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this phase?');">
-            @csrf
-            @method('DELETE')
-            <button type="submit" class="btn btn-danger btn-sm">Delete Phase</button>
-        </form>
+            <form action="{{ route('projects.phases.destroy', [$project, $phase]) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this phase?');" class="m-0">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="hl-btn hl-btn-danger hl-btn-sm">Delete Phase</button>
+            </form>
+        </div>
     </div>
 </div>
 @endsection

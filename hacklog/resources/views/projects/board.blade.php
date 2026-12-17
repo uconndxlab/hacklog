@@ -6,15 +6,15 @@
 @include('projects.partials.project-header')
 @include('projects.partials.project-nav', ['currentView' => 'board'])
 
-{{-- Page Actions --}}
-<div class="d-flex justify-content-between align-items-center mb-4">
-
-    <div class="d-flex gap-2">
+{{-- Page Actions / Filter Bar --}}
+<div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+    <div class="flex flex-wrap items-center gap-2">
+        {{-- Phase filter --}}
         <div class="dropdown">
-            <button class="btn btn-sm btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-label="Filter by Phase">
-                @php
-                    $filteredPhase = request('phase') ? $phases->firstWhere('id', request('phase')) : null;
-                @endphp
+            @php
+                $filteredPhase = request('phase') ? $phases->firstWhere('id', request('phase')) : null;
+            @endphp
+            <button class="hl-btn hl-btn-sm dropdown-toggle {{ $filteredPhase ? 'hl-btn-primary' : 'hl-btn-secondary' }}" type="button" data-bs-toggle="dropdown" aria-label="Filter by Phase">
                 @if($filteredPhase)
                     {{ $filteredPhase->name }}
                 @else
@@ -26,7 +26,7 @@
                 <li><hr class="dropdown-divider"></li>
                 @foreach($phases as $phase)
                     <li>
-                        <a class="dropdown-item {{ request('phase') == $phase->id ? 'active' : '' }}" 
+                        <a class="dropdown-item {{ request('phase') == $phase->id ? 'active' : '' }}"
                            href="{{ route('projects.board', ['project' => $project, 'phase' => $phase->id]) }}">
                             {{ $phase->name }}
                         </a>
@@ -44,35 +44,37 @@
                 </li>
             </ul>
         </div>
+
+        {{-- Assignee filter --}}
         <div class="dropdown">
-            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-label="Filter by assignee">
-                @php
-                    $assigned = request('assigned');
-                    $assignedLabel = 'All Assignments';
-                    if ($assigned === 'me') {
-                        $assignedLabel = 'Assigned to Me';
-                    } elseif ($assigned === 'none') {
-                        $assignedLabel = 'Unassigned';
-                    } elseif ($assigned && is_numeric($assigned)) {
-                        $assignedUser = \App\Models\User::find($assigned);
-                        if ($assignedUser) {
-                            $assignedLabel = 'Assigned to ' . $assignedUser->name;
-                        }
+            @php
+                $assigned = request('assigned');
+                $assignedLabel = 'All Assignments';
+                if ($assigned === 'me') {
+                    $assignedLabel = 'Assigned to Me';
+                } elseif ($assigned === 'none') {
+                    $assignedLabel = 'Unassigned';
+                } elseif ($assigned && is_numeric($assigned)) {
+                    $assignedUser = \App\Models\User::find($assigned);
+                    if ($assignedUser) {
+                        $assignedLabel = 'Assigned to ' . $assignedUser->name;
                     }
-                @endphp
+                }
+            @endphp
+            <button class="hl-btn hl-btn-sm dropdown-toggle {{ $assigned ? 'hl-btn-primary' : 'hl-btn-secondary' }}" type="button" data-bs-toggle="dropdown" aria-label="Filter by assignee">
                 {{ $assignedLabel }}
             </button>
             <ul class="dropdown-menu dropdown-menu-end">
-                <li><a class="dropdown-item {{ !request('assigned') ? 'active' : '' }}" 
+                <li><a class="dropdown-item {{ !request('assigned') ? 'active' : '' }}"
                        href="{{ request()->fullUrlWithQuery(['assigned' => null]) }}">All Tasks</a></li>
-                <li><a class="dropdown-item {{ request('assigned') === 'me' ? 'active' : '' }}" 
+                <li><a class="dropdown-item {{ request('assigned') === 'me' ? 'active' : '' }}"
                        href="{{ request()->fullUrlWithQuery(['assigned' => 'me']) }}">Assigned to Me</a></li>
-                <li><a class="dropdown-item {{ request('assigned') === 'none' ? 'active' : '' }}" 
+                <li><a class="dropdown-item {{ request('assigned') === 'none' ? 'active' : '' }}"
                        href="{{ request()->fullUrlWithQuery(['assigned' => 'none']) }}">Unassigned</a></li>
                 <li><hr class="dropdown-divider"></li>
                 @foreach($usersWithTasks as $user)
                     <li>
-                        <a class="dropdown-item {{ request('assigned') == $user->id ? 'active' : '' }}" 
+                        <a class="dropdown-item {{ request('assigned') == $user->id ? 'active' : '' }}"
                            href="{{ request()->fullUrlWithQuery(['assigned' => $user->id]) }}">
                             {{ $user->name }} ({{ $user->tasks_count }})
                         </a>
@@ -83,7 +85,7 @@
 
         {{-- Priority filter --}}
         <div class="dropdown">
-            <button class="btn btn-sm btn-outline-secondary dropdown-toggle {{ request('priority') ? 'active' : '' }}" type="button" data-bs-toggle="dropdown" aria-label="Filter by priority">
+            <button class="hl-btn hl-btn-sm dropdown-toggle {{ request('priority') ? 'hl-btn-primary active' : 'hl-btn-secondary' }}" type="button" data-bs-toggle="dropdown" aria-label="Filter by priority">
                 @if(request('priority') === 'high') ↑ High
                 @elseif(request('priority') === 'medium') ~ Medium
                 @elseif(request('priority') === 'low') ↓ Low
@@ -101,7 +103,7 @@
 
         {{-- Weight filter --}}
         <div class="dropdown">
-            <button class="btn btn-sm btn-outline-secondary dropdown-toggle {{ request('weight') ? 'active' : '' }}" type="button" data-bs-toggle="dropdown" aria-label="Filter by weight">
+            <button class="hl-btn hl-btn-sm dropdown-toggle {{ request('weight') ? 'hl-btn-primary active' : 'hl-btn-secondary' }}" type="button" data-bs-toggle="dropdown" aria-label="Filter by weight">
                 {{ request('weight') ? strtoupper(request('weight')) : 'Weight' }}
             </button>
             <ul class="dropdown-menu dropdown-menu-end">
@@ -114,7 +116,7 @@
         </div>
 
         @if(!auth()->user()->isClient() && $assignableUsers->isNotEmpty())
-            <button type="button" class="btn btn-sm btn-primary" id="board-assign-open" data-bs-toggle="modal" data-bs-target="#boardAssignModal" hidden>
+            <button type="button" class="hl-btn hl-btn-primary hl-btn-sm" id="board-assign-open" data-bs-toggle="modal" data-bs-target="#boardAssignModal" hidden>
                 Add assignees
             </button>
         @endif
@@ -123,44 +125,35 @@
 
 {{-- Phase Synopsis --}}
 @if($phaseSynopsis)
-    <div class="card mb-4">
-        <div class="card-body">
-            <div class="row align-items-center">
-                <div class="col-md-8">
-                    <h5 class="card-title mb-2">{{ $phaseSynopsis->name }}</h5>
-                    <div class="text-muted small mb-2">
-                        @if($phaseSynopsis->start_date && $phaseSynopsis->end_date)
-                            {{ $phaseSynopsis->start_date->format('M j, Y') }} – {{ $phaseSynopsis->end_date->format('M j, Y') }}
-                        @elseif($phaseSynopsis->start_date)
-                            Starts: {{ $phaseSynopsis->start_date->format('M j, Y') }}
-                        @elseif($phaseSynopsis->end_date)
-                            Ends: {{ $phaseSynopsis->end_date->format('M j, Y') }}
-                        @else
-                            No dates set
-                        @endif
-                    </div>
+    @php
+        $completionPercentage = $phaseSynopsis->tasks_count > 0
+            ? round(($phaseSynopsis->completed_tasks_count / $phaseSynopsis->tasks_count) * 100)
+            : 0;
+    @endphp
+    <div class="hl-card mb-4">
+        <div class="hl-card-body flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <h5 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100 m-0">{{ $phaseSynopsis->name }}</h5>
+                <div class="text-xs text-zinc-500 dark:text-zinc-400 mt-1 tabular-nums">
+                    @if($phaseSynopsis->start_date && $phaseSynopsis->end_date)
+                        {{ $phaseSynopsis->start_date->format('M j, Y') }} – {{ $phaseSynopsis->end_date->format('M j, Y') }}
+                    @elseif($phaseSynopsis->start_date)
+                        Starts: {{ $phaseSynopsis->start_date->format('M j, Y') }}
+                    @elseif($phaseSynopsis->end_date)
+                        Ends: {{ $phaseSynopsis->end_date->format('M j, Y') }}
+                    @else
+                        No dates set
+                    @endif
                 </div>
-                <div class="col-md-4">
-                    <div class="text-end">
-                        <div class="small text-muted mb-1">
-                            {{ $phaseSynopsis->completed_tasks_count }} of {{ $phaseSynopsis->tasks_count }} tasks completed
-                        </div>
-                        @php
-                            $completionPercentage = $phaseSynopsis->tasks_count > 0 
-                                ? round(($phaseSynopsis->completed_tasks_count / $phaseSynopsis->tasks_count) * 100) 
-                                : 0;
-                        @endphp
-                        <div class="progress" style="height: 8px;">
-                            <div class="progress-bar {{ $completionPercentage == 100 ? 'bg-success' : ($completionPercentage > 50 ? 'bg-info' : 'bg-warning') }}" 
-                                 role="progressbar" 
-                                 style="width: {{ $completionPercentage }}%" 
-                                 aria-valuenow="{{ $completionPercentage }}" 
-                                 aria-valuemin="0" 
-                                 aria-valuemax="100">
-                            </div>
-                        </div>
-                        <div class="small text-muted mt-1">{{ $completionPercentage }}% complete</div>
-                    </div>
+            </div>
+            <div class="md:w-64 shrink-0">
+                <div class="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400 mb-1.5 tabular-nums">
+                    <span>{{ $phaseSynopsis->completed_tasks_count }} of {{ $phaseSynopsis->tasks_count }} tasks completed</span>
+                    <span class="font-medium text-zinc-700 dark:text-zinc-200">{{ $completionPercentage }}%</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden" role="progressbar" aria-valuenow="{{ $completionPercentage }}" aria-valuemin="0" aria-valuemax="100">
+                    <div class="h-full rounded-full transition-all {{ $completionPercentage == 100 ? 'bg-emerald-500' : ($completionPercentage > 50 ? 'bg-indigo-500' : 'bg-amber-500') }}"
+                         style="width: {{ $completionPercentage }}%"></div>
                 </div>
             </div>
         </div>
@@ -168,23 +161,23 @@
 @endif
 
 @if($columns->isEmpty())
-    <div class="alert alert-light border text-center">
-        <h5 class="alert-heading">This project has no columns yet.</h5>
-        <p class="mb-3">Get started quickly with a standard kanban workflow or create custom columns.</p>
-        <div class="d-flex justify-content-center gap-2">
-            <form method="POST" action="{{ route('projects.board.create-default-columns', $project) }}" class="d-inline">
+    <div class="hl-card p-8 text-center">
+        <h5 class="text-base font-semibold text-zinc-900 dark:text-zinc-100 m-0">This project has no columns yet.</h5>
+        <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1.5 mb-4">Get started quickly with a standard kanban workflow or create custom columns.</p>
+        <div class="flex flex-wrap justify-center gap-2">
+            <form method="POST" action="{{ route('projects.board.create-default-columns', $project) }}" class="inline">
                 @csrf
-                <button type="submit" class="btn btn-primary">Use default columns</button>
+                <button type="submit" class="hl-btn hl-btn-primary">Use default columns</button>
             </form>
-            <a href="{{ route('projects.columns.create', $project) }}" class="btn btn-outline-secondary">Create custom column</a>
+            <a href="{{ route('projects.columns.create', $project) }}" class="hl-btn hl-btn-secondary">Create custom column</a>
         </div>
-        <div class="mt-2 text-muted small">
+        <div class="mt-3 text-xs text-zinc-400 dark:text-zinc-500">
             Default columns: Backlog → In Progress → On hold → Ready for Testing → Completed
         </div>
     </div>
 @else
     <span id="board-selection-count" class="visually-hidden" role="status" aria-live="polite"></span>
-    <div id="board-move-error" class="alert alert-danger" role="alert" hidden></div>
+    <div id="board-move-error" class="hl-flash hl-flash-error" role="alert" hidden></div>
     <div class="board-container" id="board-container">
         @foreach($columns as $column)
             <div class="board-column-wrapper">
@@ -204,24 +197,24 @@
 {{-- Task Creation/Edit Modal --}}
 <div class="modal fade" id="taskModal" tabindex="-1" aria-labelledby="taskModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-xl">
-        <div class="modal-content" style="max-height: 90vh; display: flex; flex-direction: column;">
-            <div class="modal-header py-2" style="flex-shrink: 0;">
-                <div class="d-flex flex-column">
-                    <div class="d-flex align-items-baseline gap-2">
-                        <h5 class="modal-title mb-0" id="taskModalLabel">Task</h5>
+        <div class="modal-content" style="max-height: 90vh; display: flex; flex-direction: column; overflow: hidden;">
+            <div class="modal-header py-2.5" style="flex-shrink: 0;">
+                <div class="flex flex-col min-w-0">
+                    <div class="flex items-baseline gap-2">
+                        <h5 class="modal-title text-base font-semibold text-zinc-900 dark:text-zinc-100 m-0" id="taskModalLabel">Task</h5>
                         <div id="taskModalIdentifier" style="display: none;"></div>
                     </div>
                     <div id="taskModalProject" style="display: none;"></div>
                 </div>
-                <div class="d-flex align-items-center gap-2">
+                <div class="flex items-center gap-2 shrink-0">
                     <div id="taskModalActions" style="display: none;"></div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
             </div>
-            <div class="modal-body p-0" id="taskModalContent" style="flex: 1; overflow-y: auto; display: flex; flex-direction: column;">
+            <div class="modal-body !p-0 flex-1 min-h-0 flex flex-col overflow-hidden" id="taskModalContent">
                 {{-- Content loaded via HTMX --}}
-                <div class="text-center py-4" style="flex: 1; display: flex; align-items: center; justify-content: center;">
-                    <div class="spinner-border text-primary" role="status">
+                <div class="text-center py-8" style="flex: 1; display: flex; align-items: center; justify-content: center;">
+                    <div class="spinner-border text-indigo-600 dark:text-indigo-400" role="status">
                         <span class="visually-hidden">Loading...</span>
                     </div>
                 </div>
@@ -235,11 +228,11 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="boardAssignModalLabel">Add assignees</h5>
+                <h5 class="modal-title text-base font-semibold text-zinc-900 dark:text-zinc-100 m-0" id="boardAssignModalLabel">Add assignees</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <p class="small text-muted mb-2">Selected people are added to every selected task. Existing assignees are kept.</p>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-3">Selected people are added to every selected task. Existing assignees are kept.</p>
                 @include('partials.user-picker', [
                     'users' => $assignableUsers,
                     'selectedUserIds' => [],
@@ -247,8 +240,8 @@
                 ])
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary" id="board-assign-submit">Add to selected</button>
+                <button type="button" class="hl-btn hl-btn-secondary hl-btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="hl-btn hl-btn-primary hl-btn-sm" id="board-assign-submit">Add to selected</button>
             </div>
         </div>
     </div>
@@ -258,15 +251,15 @@
 {{-- Task Details Modal --}}
 <div class="modal fade" id="taskDetailsModal" tabindex="-1" aria-labelledby="taskDetailsModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-xl">
-        <div class="modal-content" style="max-height: 90vh; display: flex; flex-direction: column;">
+        <div class="modal-content" style="max-height: 90vh; display: flex; flex-direction: column; overflow: hidden;">
             <div class="modal-header" style="flex-shrink: 0;">
-                <h5 class="modal-title" id="taskDetailsModalLabel">Task Details</h5>
+                <h5 class="modal-title text-base font-semibold text-zinc-900 dark:text-zinc-100 m-0" id="taskDetailsModalLabel">Task Details</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body" id="taskDetailsModalContent" style="flex: 1; overflow-y: auto;">
+            <div class="modal-body !p-0 flex-1 min-h-0 flex flex-col overflow-hidden" id="taskDetailsModalContent">
                 {{-- Content loaded via HTMX --}}
-                <div class="text-center py-4">
-                    <div class="spinner-border text-primary" role="status">
+                <div class="text-center py-8" style="flex: 1; display: flex; align-items: center; justify-content: center;">
+                    <div class="spinner-border text-indigo-600 dark:text-indigo-400" role="status">
                         <span class="visually-hidden">Loading...</span>
                     </div>
                 </div>
@@ -281,66 +274,66 @@
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="phaseInfoModalLabel">{{ $filteredPhase->name }}</h5>
+                <h5 class="modal-title text-base font-semibold text-zinc-900 dark:text-zinc-100 m-0" id="phaseInfoModalLabel">{{ $filteredPhase->name }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
-                <div class="mb-3">
-                    <span class="badge 
-                        @if($filteredPhase->status === 'planned') bg-secondary
-                        @elseif($filteredPhase->status === 'active') bg-success
-                        @else bg-primary
+            <div class="modal-body space-y-4">
+                <div>
+                    <span class="hl-badge
+                        @if($filteredPhase->status === 'planned') hl-badge-zinc
+                        @elseif($filteredPhase->status === 'active') hl-badge-emerald
+                        @else hl-badge-indigo
                         @endif">
                         {{ ucfirst($filteredPhase->status) }}
                     </span>
                 </div>
 
                 @if($filteredPhase->description)
-                    <div class="card mb-3">
-                        <div class="card-header">
-                            <h6 class="mb-0">Description</h6>
+                    <div class="hl-card overflow-hidden">
+                        <div class="hl-card-header bg-zinc-50/80 dark:bg-zinc-900/60 !py-2">
+                            <h6 class="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 m-0">Description</h6>
                         </div>
-                        <div class="card-body">
-                            <div class="trix-content">
+                        <div class="hl-card-body">
+                            <div class="trix-content text-sm text-zinc-700 dark:text-zinc-200">
                                 {!! $filteredPhase->description !!}
                             </div>
                         </div>
                     </div>
                 @endif
 
-                <div class="card">
-                    <div class="card-header">
-                        <h6 class="mb-0">Details</h6>
+                <div class="hl-card overflow-hidden">
+                    <div class="hl-card-header bg-zinc-50/80 dark:bg-zinc-900/60 !py-2">
+                        <h6 class="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 m-0">Details</h6>
                     </div>
-                    <div class="card-body">
-                        <dl class="row mb-0">
-                            <dt class="col-sm-3">Project</dt>
-                            <dd class="col-sm-9">
-                                <a href="{{ route('projects.show', $project) }}">{{ $project->name }}</a>
+                    <div class="hl-card-body">
+                        <dl class="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-2 text-sm m-0">
+                            <dt class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Project</dt>
+                            <dd class="sm:col-span-2 m-0">
+                                <a href="{{ route('projects.show', $project) }}" class="text-indigo-600 dark:text-indigo-400 hover:underline">{{ $project->name }}</a>
                             </dd>
 
                             @if($filteredPhase->start_date)
-                                <dt class="col-sm-3">Start Date</dt>
-                                <dd class="col-sm-9">{{ $filteredPhase->start_date->format('F j, Y') }}</dd>
+                                <dt class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Start Date</dt>
+                                <dd class="sm:col-span-2 tabular-nums m-0">{{ $filteredPhase->start_date->format('F j, Y') }}</dd>
                             @endif
 
                             @if($filteredPhase->end_date)
-                                <dt class="col-sm-3">End Date</dt>
-                                <dd class="col-sm-9">{{ $filteredPhase->end_date->format('F j, Y') }}</dd>
+                                <dt class="text-xs font-medium text-zinc-500 dark:text-zinc-400">End Date</dt>
+                                <dd class="sm:col-span-2 tabular-nums m-0">{{ $filteredPhase->end_date->format('F j, Y') }}</dd>
                             @endif
 
-                            <dt class="col-sm-3">Created</dt>
-                            <dd class="col-sm-9">{{ $filteredPhase->created_at->format('F j, Y \a\t g:i A') }}</dd>
+                            <dt class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Created</dt>
+                            <dd class="sm:col-span-2 tabular-nums m-0">{{ $filteredPhase->created_at->format('F j, Y \a\t g:i A') }}</dd>
 
-                            <dt class="col-sm-3">Last Updated</dt>
-                            <dd class="col-sm-9 mb-0">{{ $filteredPhase->updated_at->format('F j, Y \a\t g:i A') }}</dd>
+                            <dt class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Last Updated</dt>
+                            <dd class="sm:col-span-2 tabular-nums m-0">{{ $filteredPhase->updated_at->format('F j, Y \a\t g:i A') }}</dd>
                         </dl>
                     </div>
                 </div>
             </div>
             <div class="modal-footer">
-                <a href="{{ route('projects.phases.edit', [$project, $filteredPhase]) }}" class="btn btn-primary">Edit Phase</a>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <a href="{{ route('projects.phases.edit', [$project, $filteredPhase]) }}" class="hl-btn hl-btn-primary hl-btn-sm">Edit Phase</a>
+                <button type="button" class="hl-btn hl-btn-secondary hl-btn-sm" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -356,11 +349,11 @@
             $query->where('project_id', $project->id);
         })->find(request()->get('task'));
     @endphp
-    
+
     @if($targetTask)
         {{-- Hidden trigger that loads and opens the task modal on page load --}}
-        <div 
-            hx-get="{{ route('projects.board.tasks.edit', [$project, $targetTask]) }}" 
+        <div
+            hx-get="{{ route('projects.board.tasks.edit', [$project, $targetTask]) }}"
             hx-target="#taskModalContent"
             data-task-modal-load
             hx-sync="#taskModal:replace"
@@ -414,11 +407,11 @@ document.body.addEventListener('htmx:configRequest', function(evt) {
     if (boardFilterPhase) {
         evt.detail.parameters['phase'] = boardFilterPhase;
     }
-    
+
     if (boardFilterAssigned) {
         evt.detail.parameters['assigned'] = boardFilterAssigned;
     }
-    
+
     // Add CSRF token to all HTMX requests
     const token = document.querySelector('meta[name="csrf-token"]');
     if (token) {
@@ -466,7 +459,8 @@ function updateBoardColumnCount(column) {
     const countEl = column.querySelector('.board-column-count');
     if (!countEl) return;
     const count = column.querySelectorAll('.task-card').length;
-    countEl.textContent = count + ' ' + (count === 1 ? 'task' : 'tasks');
+    countEl.textContent = String(count);
+    countEl.setAttribute('aria-label', count + ' ' + (count === 1 ? 'task' : 'tasks'));
 }
 
 function updateBoardColumnCountById(columnId) {
@@ -512,8 +506,12 @@ document.body.addEventListener('htmx:afterSwap', function(evt) {
         if (!el) return;
         const names = assignees.map(a => a.name).join(', ');
         el.dataset.assigneeIds = assignees.map(a => a.id).join(',');
-        el.textContent = names || 'Unassigned';
+        el.textContent = names;
         el.title = names || 'Unassigned';
+        el.classList.toggle('hidden', names === '');
+        if (names !== '' && el.parentElement) {
+            el.parentElement.classList.remove('hidden');
+        }
     }
 
     document.getElementById('board-assign-submit')?.addEventListener('click', function() {
@@ -603,7 +601,7 @@ document.body.addEventListener('htmx:afterSwap', function(evt) {
         // Left strip only when a task color was chosen; do not fall back to status color.
         const taskColor = card.getAttribute('data-task-color');
         if (taskColor) {
-            card.style.borderLeft = '6px solid ' + taskColor;
+            card.style.borderLeft = '4px solid ' + taskColor;
         } else {
             card.style.borderLeft = '';
         }
@@ -692,7 +690,7 @@ document.body.addEventListener('htmx:afterSwap', function(evt) {
         if (!container) return;
         if (container.querySelectorAll('.task-card').length > 0) return;
         if (container.querySelector('.board-column-empty')) return;
-        container.innerHTML = '<div class="text-muted text-center py-4 board-column-empty"><small>No tasks in this column</small></div>';
+        container.innerHTML = '<div class="text-zinc-400 dark:text-zinc-500 text-center py-8 text-xs board-column-empty">No tasks in this column</div>';
     }
 
     function syncMovedCardColumn(card, newColumnId) {
@@ -719,9 +717,9 @@ document.body.addEventListener('htmx:afterSwap', function(evt) {
         indicator.className = 'insertion-indicator';
         indicator.style.cssText = `
             height: 2px;
-            background-color: #007bff;
+            background-color: #4f46e5;
             margin: 4px 0;
-            border-radius: 1px;
+            border-radius: 9999px;
             pointer-events: none;
         `;
         return indicator;
@@ -959,44 +957,44 @@ document.body.addEventListener('htmx:afterSwap', function(evt) {
 (function() {
     const urlParams = new URLSearchParams(window.location.search);
     const highlightTaskId = urlParams.get('highlight');
-    
+
     if (highlightTaskId) {
         // Wait for DOM to be fully loaded
         setTimeout(function() {
             const taskCard = document.querySelector(`[data-task-id="${highlightTaskId}"]`);
             if (taskCard) {
                 const cardBody = taskCard.querySelector('.card-body');
-                
+
                 // Store original background colors
                 const originalBg = taskCard.style.backgroundColor;
                 const originalBodyBg = cardBody ? cardBody.style.backgroundColor : '';
-                
-                // Add highlight with info color
+
+                // Add highlight with indigo accent
                 taskCard.style.transition = 'box-shadow 0.3s ease, transform 0.3s ease, background-color 0.3s ease';
-                taskCard.style.boxShadow = '0 0 0 4px rgba(13, 110, 253, 0.5)'; // Bootstrap info color
-                taskCard.style.transform = 'scale(1.03)';
-                taskCard.style.backgroundColor = 'rgba(13, 110, 253, 0.15)'; // Light info background
-                
+                taskCard.style.boxShadow = '0 0 0 3px rgba(79, 70, 229, 0.45)';
+                taskCard.style.transform = 'scale(1.02)';
+                taskCard.style.backgroundColor = 'rgba(79, 70, 229, 0.1)';
+
                 if (cardBody) {
                     cardBody.style.transition = 'background-color 0.3s ease';
-                    cardBody.style.backgroundColor = 'rgba(13, 110, 253, 0.1)'; // Subtle body tint
+                    cardBody.style.backgroundColor = 'rgba(79, 70, 229, 0.06)';
                 }
-                
+
                 // Scroll to the task card
                 taskCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                
+
                 // Fade out after 1 second
                 setTimeout(function() {
                     taskCard.style.transition = 'box-shadow 1s ease, transform 1s ease, background-color 1s ease';
                     taskCard.style.boxShadow = '';
                     taskCard.style.transform = '';
                     taskCard.style.backgroundColor = originalBg;
-                    
+
                     if (cardBody) {
                         cardBody.style.transition = 'background-color 1s ease';
                         cardBody.style.backgroundColor = originalBodyBg;
                     }
-                    
+
                     // Clean up the URL parameter after highlight starts fading
                     const url = new URL(window.location);
                     url.searchParams.delete('highlight');

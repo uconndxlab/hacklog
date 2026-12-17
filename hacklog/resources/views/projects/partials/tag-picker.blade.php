@@ -2,11 +2,11 @@
     $hasTagErrors = $errors->has('tags') || $errors->has('tags.*') || $errors->has('new_tags');
 @endphp
 
-<div class="mb-3 js-tag-picker" data-tag-picker>
-    <label for="{{ $selectId }}" class="form-label">Tags</label>
+<div class="js-tag-picker" data-tag-picker>
+    <label for="{{ $selectId }}" class="hl-label">Tags</label>
 
     <div class="hl-tag-picker d-none" data-tag-enhanced>
-        <div class="hl-tag-picker-shell form-control {{ $hasTagErrors ? 'is-invalid' : '' }}" data-tag-shell>
+        <div class="hl-tag-picker-shell hl-input {{ $hasTagErrors ? '!border-red-500' : '' }}" data-tag-shell>
             <div class="hl-tag-chip-list" data-tag-chip-list></div>
             <input
                 type="text"
@@ -17,11 +17,11 @@
                 aria-label="Add tags">
         </div>
         <div class="hl-tag-suggestions list-group" data-tag-suggestions role="listbox" hidden></div>
-        <div class="form-text">Type to search existing tags. Press Enter or comma to add new tags.</div>
+        <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1 mb-0">Type to search existing tags. Press Enter or comma to add new tags.</p>
     </div>
 
     <select
-        class="form-select @error('tags') is-invalid @enderror"
+        class="hl-select @error('tags') !border-red-500 @enderror"
         id="{{ $selectId }}"
         name="tags[]"
         multiple
@@ -36,22 +36,22 @@
 
     <input
         type="text"
-        class="form-control mt-2 @error('new_tags') is-invalid @enderror"
+        class="hl-input mt-2 @error('new_tags') !border-red-500 @enderror"
         id="{{ $newTagsId }}"
         name="new_tags"
         value="{{ $newTagsValue }}"
         placeholder="Comma-separated, e.g. Security, Frontend"
         data-tag-new-input>
 
-    <div class="form-text">New tags are created automatically when you save.</div>
+    <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1 mb-0">New tags are created automatically when you save.</p>
 
     @error('tags')
-        <div class="invalid-feedback d-block">{{ $message }}</div>
+        <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
     @enderror
     @error('tags.*')
-        <div class="invalid-feedback d-block">{{ $message }}</div>
+        <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
     @enderror
     @error('new_tags')
-        <div class="invalid-feedback d-block">{{ $message }}</div>
+        <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
     @enderror
 </div>

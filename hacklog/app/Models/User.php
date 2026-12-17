@@ -7,11 +7,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Scout\Searchable;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, Searchable;
 
     /**
      * Application-level roles
@@ -38,6 +39,8 @@ class User extends Authenticatable
         'password',
         'role',
         'active',
+        'projects_preferences',
+        'dashboard_tab',
     ];
 
     /**
@@ -62,6 +65,22 @@ class User extends Authenticatable
             'password' => 'hashed',
             'active' => 'boolean',
             'nicknames' => 'array',
+            'projects_preferences' => 'array',
+        ];
+    }
+
+    /**
+     * Get the indexable data array for Laravel Scout (database driver).
+     *
+     * @return array<string, mixed>
+     */
+    public function toSearchableArray(): array
+    {
+        return [
+            'name' => $this->name,
+            'email' => $this->email,
+            'netid' => $this->netid,
+            'nicknames' => $this->nicknames,
         ];
     }
 

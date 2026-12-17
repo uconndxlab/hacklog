@@ -8,9 +8,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Schema;
+use Laravel\Scout\Searchable;
 
 class Project extends Model
 {
+    use Searchable;
     const STATUS_PLANNING = 'planning';
 
     const STATUS_ACTIVE = 'active';
@@ -158,6 +160,19 @@ class Project extends Model
     protected $attributes = [
         'staffing_model' => self::STAFFING_DEDICATED,
     ];
+
+    /**
+     * Get the indexable data array for Laravel Scout (database driver).
+     *
+     * @return array<string, mixed>
+     */
+    public function toSearchableArray(): array
+    {
+        return [
+            'name' => $this->name,
+            'description' => $this->description,
+        ];
+    }
 
     public function phases(): HasMany
     {

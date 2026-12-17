@@ -17,31 +17,24 @@ Compact Task Card for info form
         ])
         ->values()
         ->all();
-    @endphp
+@endphp
 @if(is_array($selectedTasks) && count($selectedTasks) > 0)
-    <div style="width: 100%; display: flex; gap: 3px; flex-wrap: wrap;">
-
+    <div class="w-full flex flex-wrap gap-1.5 mb-2">
         @foreach ($selectedTasks as $taskObject)
-
             @php
-                $taskUrl = route(
-                        'projects.board.tasks.edit',
-                        [
-                            $taskObject['project_id'],
-                            $taskObject['task_id']
-                        ]
-                );
+                $taskUrl = route('projects.board.tasks.edit', [
+                    $taskObject['project_id'],
+                    $taskObject['task_id'],
+                ]);
             @endphp
 
             <a
-                class="badge bg-light text-dark border d-flex p-1"
-                href="{{$taskUrl}}"
-                style="flex-direction: column; align-items: flex-start; gap: 2px; max-width: 250px; overflow: hidden"
+                class="inline-flex flex-col items-start gap-0.5 max-w-[250px] overflow-hidden rounded-md border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 px-2.5 py-1.5 hover:border-indigo-300 dark:hover:border-indigo-500/50 hover:bg-indigo-50/40 dark:hover:bg-indigo-500/10 transition-colors no-underline"
+                href="{{ $taskUrl }}"
             >
-                <p style="font-weight: bold; padding: 0; margin: 0">{{ $taskObject['name'] }}</p>
-                <span class="text-muted">{{ $taskObject['project_name'] }}</span>
+                <span class="text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate w-full">{{ $taskObject['name'] }}</span>
+                <span class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate w-full">{{ $taskObject['project_name'] }}</span>
             </a>
-            @endforeach
-
+        @endforeach
     </div>
 @endif

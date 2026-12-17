@@ -12,6 +12,7 @@
         "php": "^8.3",
         "directorytree/ldaprecord-laravel": "^4.0",
         "laravel/framework": "^13.0",
+        "laravel/scout": "^11.11",
         "laravel/socialite": "^5.33",
         "laravel/tinker": "^3.0",
         "socialiteproviders/openidconnect": "^1.0"
@@ -83,7 +84,7 @@
         "preferred-install": "dist",
         "sort-packages": true,
         "platform": {
-            "php": "8.3.37"
+            "php": "8.3"
         },
         "allow-plugins": {
             "pestphp/pest-plugin": true,

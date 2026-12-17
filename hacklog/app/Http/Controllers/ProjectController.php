@@ -19,36 +19,340 @@ use Illuminate\Validation\ValidationException;
 
 class ProjectController extends Controller
 {
+    private const PROJECT_VIEWS = ['list', 'board', 'table'];
+
+    private const PROJECT_FILTER_KEYS = [
+        'search',
+        'sort',
+        'scope',
+        'status',
+        'time',
+        'owner',
+        'lead',
+        'lane',
+        'department',
+        'tag',
+    ];
+
     /**
      * Display a listing of the resource.
      */
     public function index(Request $request)
     {
         $user = $request->user();
+        $isModalLookup = $request->ajax() || $request->filled('limit');
+
+        if (! $isModalLookup) {
+            if ($request->boolean('reset')) {
+                $this->resetProjectFilterPreferences($user, 'list');
+
+                return redirect()->route('projects.index');
+            }
+
+            if ($request->filled('view')) {
+                $requestedView = (string) $request->query('view');
+                if ($requestedView === 'board') {
+                    $this->savePreferredProjectsView($user, 'board');
+
+                    return redirect()->route('projects.kanban');
+                }
+                if ($requestedView === 'table' && $user->isAdmin()) {
+                    $this->savePreferredProjectsView($user, 'table');
+
+                    return redirect()->route('projects.table');
+                }
+            } elseif (! $request->header('HX-Request') && ! $this->hasExplicitProjectFilterParams($request)) {
+                $preferredView = $this->resolvedPreferredProjectsView($user);
+                if ($preferredView === 'board') {
+                    return redirect()->route('projects.kanban');
+                }
+                if ($preferredView === 'table' && $user->isAdmin()) {
+                    return redirect()->route('projects.table');
+                }
+            }
+        }
 
         // Load current user's favorited project IDs
         $favoriteProjectIds = $user->favoriteProjects()->pluck('project_id')->toArray();
 
-        // Start with visibility-filtered projects
-        $query = Project::visibleTo($user)
-            ->with(['phases.tasks.users', 'columns.tasks.users', 'tags']); // Eager load tasks and tags
+        $filters = $isModalLookup
+            ? $this->extractProjectFiltersFromRequest($request)
+            : $this->resolveAndPersistProjectPreferences($request, $user, 'list');
 
-        // Default scope logic:
-        // - Clients: 'all' (they only see shared projects anyway via visibleTo() scope)
-        // - Team/Admin: 'all' (they can see all projects and want the full list)
-        $defaultScope = 'all';
-        $scope = $request->input('scope', $defaultScope);
-        $status = $request->input('status');
-        $hasStatusFilter = $request->query->has('status');
-        $timeFilter = $request->input('time');
-        $search = $request->input('search');
-        $ownerFilter = $request->input('owner'); // Admin only
-        $tagFilter = $request->input('tag');
+        $query = $this->buildFilteredProjectsQuery(
+            $user,
+            $filters,
+            ['phases.tasks.users', 'columns.tasks.users', 'tags']
+        );
+
+        // Limit for modal
+        $limit = $request->input('limit');
+        if ($limit && is_numeric($limit)) {
+            $query = $query->limit((int) $limit);
+        }
+
+        $projects = $this->sortFilteredProjects($query, $user, $filters);
+        $activeViewStatuses = Project::activeViewStatusValues();
+        $hasActiveFilters = $this->hasActiveProjectFilters($filters, $activeViewStatuses);
+
+        // If this is an HTMX request, return only the projects list partial (with OOB count update)
+        if ($request->header('HX-Request')) {
+            return view('projects.partials.projects-list', [
+                'projects' => $projects,
+                'favoriteProjectIds' => $favoriteProjectIds,
+                'filters' => $filters,
+                'hasActiveFilters' => $hasActiveFilters,
+                'isHtmx' => true,
+            ]);
+        }
+
+        return view('projects.index', array_merge(
+            compact('projects', 'favoriteProjectIds'),
+            $this->projectsToolbarData($user, 'list', $filters, $projects->count())
+        ));
+    }
+
+    /**
+     * Admin-only table view: all projects with status, team, tags, and launch date.
+     */
+    public function tableView(Request $request)
+    {
+        $user = $request->user();
+
+        if ($request->boolean('reset')) {
+            $this->resetProjectFilterPreferences($user, 'table');
+
+            return redirect()->route('projects.table');
+        }
+
+        $filters = $this->resolveAndPersistProjectPreferences($request, $user, 'table');
+
+        $with = ['tags', 'columns.tasks.users', 'shares', 'department', 'nestedDepartment', 'majorOffice', 'statusDefinition', 'typeDefinition'];
+        if (($filters['sort'] ?? 'alphabetical') === 'recent_activity') {
+            $with[] = 'phases.tasks.users';
+        }
+
+        $query = $this->buildFilteredProjectsQuery($user, $filters, $with);
+        $projects = $this->sortFilteredProjects($query, $user, $filters);
+
+        // Resolve all user-type share targets in a single query
+        $sharedUserIds = $projects->flatMap(
+            fn ($p) => $p->shares->where('shareable_type', 'user')->pluck('shareable_id')
+        )->unique()->values()->toArray();
+
+        $sharedUsers = User::whereIn('id', $sharedUserIds)->get()->keyBy('id');
+
+        return view('projects.table', array_merge(
+            compact('projects', 'sharedUsers'),
+            $this->projectsToolbarData($user, 'table', $filters, $projects->count())
+        ));
+    }
+
+    /**
+     * Show all projects as cards grouped by their shared project status.
+     */
+    public function kanban(Request $request)
+    {
+        $user = $request->user();
+
+        if ($request->boolean('reset')) {
+            $this->resetProjectFilterPreferences($user, 'board');
+
+            return redirect()->route('projects.kanban');
+        }
+
+        $filters = $this->resolveAndPersistProjectPreferences($request, $user, 'board');
+
+        $statuses = ProjectStatus::query()->ordered()->get();
+        $with = ['tags', 'department', 'nestedDepartment', 'majorOffice', 'statusDefinition', 'shares.user'];
+        if (($filters['sort'] ?? 'alphabetical') === 'recent_activity') {
+            $with[] = 'phases.tasks.users';
+            $with[] = 'columns.tasks.users';
+        }
+
+        $query = $this->buildFilteredProjectsQuery($user, $filters, $with);
+        $projects = $this->sortFilteredProjects($query, $user, $filters);
+        $projectsByStatus = $projects->groupBy('status');
+
+        return view('projects.kanban', array_merge(
+            [
+                'statuses' => $statuses,
+                'projectsByStatus' => $projectsByStatus,
+                'canMoveProjects' => $user->isAdmin() || $user->isTeam(),
+            ],
+            $this->projectsToolbarData($user, 'board', $filters, $projects->count())
+        ));
+    }
+
+    /**
+     * Whether the request query explicitly carries any project filter parameter.
+     */
+    protected function hasExplicitProjectFilterParams(Request $request): bool
+    {
+        foreach (self::PROJECT_FILTER_KEYS as $key) {
+            if ($request->query->has($key)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Extract filter parameters present in the request query.
+     *
+     * @return array<string, string>
+     */
+    protected function extractProjectFiltersFromRequest(Request $request): array
+    {
+        $filters = [];
+
+        foreach (self::PROJECT_FILTER_KEYS as $key) {
+            if (! $request->query->has($key)) {
+                continue;
+            }
+
+            $value = $request->query($key);
+            $stringValue = is_scalar($value) ? (string) $value : '';
+            $filters[$key] = $key === 'search' ? trim($stringValue) : $stringValue;
+        }
+
+        return $filters;
+    }
+
+    /**
+     * Resolve the user's saved preferred projects view, respecting permissions.
+     */
+    protected function resolvedPreferredProjectsView(User $user): string
+    {
+        $saved = $user->projects_preferences['view'] ?? 'list';
+
+        if (! in_array($saved, self::PROJECT_VIEWS, true)) {
+            return 'list';
+        }
+
+        if ($saved === 'table' && ! $user->isAdmin()) {
+            return 'list';
+        }
+
+        return $saved;
+    }
+
+    /**
+     * Save only the preferred view without altering saved filters.
+     */
+    protected function savePreferredProjectsView(User $user, string $view): void
+    {
+        if (! in_array($view, self::PROJECT_VIEWS, true)) {
+            return;
+        }
+
+        $current = is_array($user->projects_preferences) ? $user->projects_preferences : [];
+        $updated = $current;
+        $updated['view'] = $view;
+
+        if ($updated !== $current) {
+            $user->forceFill(['projects_preferences' => $updated])->saveQuietly();
+        }
+    }
+
+    /**
+     * Clear saved filters while keeping the active view preference.
+     */
+    protected function resetProjectFilterPreferences(User $user, string $view): void
+    {
+        $current = is_array($user->projects_preferences) ? $user->projects_preferences : [];
+        $updated = [
+            'view' => in_array($view, self::PROJECT_VIEWS, true) ? $view : 'list',
+            'filters' => [],
+        ];
+
+        if ($updated !== $current) {
+            $user->forceFill(['projects_preferences' => $updated])->saveQuietly();
+        }
+    }
+
+    /**
+     * Resolve active filters (request overrides saved) and persist view + filters to the user.
+     *
+     * @return array<string, string>
+     */
+    protected function resolveAndPersistProjectPreferences(Request $request, User $user, string $view): array
+    {
+        $current = is_array($user->projects_preferences) ? $user->projects_preferences : [];
+        $savedFilters = is_array($current['filters'] ?? null) ? $current['filters'] : [];
+
+        $filters = $this->hasExplicitProjectFilterParams($request)
+            ? $this->extractProjectFiltersFromRequest($request)
+            : $savedFilters;
+
+        $updated = [
+            'view' => $view,
+            'filters' => $filters,
+        ];
+
+        if ($updated !== $current) {
+            $user->forceFill(['projects_preferences' => $updated])->saveQuietly();
+        }
+
+        return $filters;
+    }
+
+    /**
+     * Determine whether any non-default project filter is active.
+     *
+     * @param  array<string, string>  $filters
+     * @param  list<string>  $activeViewStatuses
+     */
+    protected function hasActiveProjectFilters(array $filters, array $activeViewStatuses): bool
+    {
+        $defaultStatus = implode(',', $activeViewStatuses);
+
+        if (($filters['search'] ?? '') !== '') {
+            return true;
+        }
+        if (($filters['scope'] ?? 'all') !== '' && ($filters['scope'] ?? 'all') !== 'all') {
+            return true;
+        }
+        if (($filters['sort'] ?? 'alphabetical') !== '' && ($filters['sort'] ?? 'alphabetical') !== 'alphabetical') {
+            return true;
+        }
+        if (array_key_exists('status', $filters) && $filters['status'] !== $defaultStatus) {
+            return true;
+        }
+
+        foreach (['time', 'owner', 'lead', 'lane', 'department', 'tag'] as $key) {
+            if (($filters[$key] ?? '') !== '') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Build the shared filtered query for List, Board, and Table views.
+     *
+     * @param  array<string, string>  $filters
+     * @param  list<string>  $with
+     */
+    protected function buildFilteredProjectsQuery(User $user, array $filters, array $with = [])
+    {
+        $query = Project::visibleTo($user)->with($with);
+
+        $scope = $filters['scope'] ?? 'all';
+        $hasStatusFilter = array_key_exists('status', $filters);
+        $status = $filters['status'] ?? null;
+        $timeFilter = $filters['time'] ?? '';
+        $search = $filters['search'] ?? '';
+        $ownerFilter = $filters['owner'] ?? '';
+        $leadFilter = $filters['lead'] ?? '';
+        $laneFilter = $filters['lane'] ?? '';
+        $departmentFilter = $filters['department'] ?? '';
+        $tagFilter = $filters['tag'] ?? '';
 
         // Scope filter: All / Assigned to me / I'm a contributor / Projects I'm on
         if ($scope === 'assigned') {
-            // Projects where user has assigned tasks (not completed)
-            // Include both phase tasks and standalone tasks
             $query->where(function ($q) use ($user) {
                 $q->whereHas('phases.tasks', function ($taskQuery) use ($user) {
                     $taskQuery->where('status', '!=', 'completed')
@@ -58,56 +362,48 @@ class ProjectController extends Controller
                 })
                     ->orWhereHas('columns.tasks', function ($taskQuery) use ($user) {
                         $taskQuery->where('status', '!=', 'completed')
-                            ->whereNull('phase_id') // Only standalone tasks
+                            ->whereNull('phase_id')
                             ->whereHas('users', function ($userQuery) use ($user) {
                                 $userQuery->where('users.id', $user->id);
                             });
                     });
             });
         } elseif ($scope === 'contributor') {
-            // Projects where user has ANY tasks (completed or not)
-            // Include both phase tasks and standalone tasks
             $query->where(function ($q) use ($user) {
                 $q->whereHas('phases.tasks.users', function ($taskQuery) use ($user) {
                     $taskQuery->where('users.id', $user->id);
                 })
                     ->orWhereHas('columns.tasks.users', function ($taskQuery) use ($user) {
                         $taskQuery->where('users.id', $user->id)
-                            ->whereNull('phase_id'); // Only standalone tasks
+                            ->whereNull('phase_id');
                     });
             });
         } elseif ($scope === 'member') {
-            // Projects where user has tasks OR is a project resource OR directly shared
             $query->where(function ($q) use ($user) {
-                // Has tasks assigned (phase or standalone)
                 $q->where(function ($taskQuery) use ($user) {
                     $taskQuery->whereHas('phases.tasks.users', function ($tq) use ($user) {
                         $tq->where('users.id', $user->id);
                     })
                         ->orWhereHas('columns.tasks.users', function ($tq) use ($user) {
                             $tq->where('users.id', $user->id)
-                                ->whereNull('phase_id'); // Only standalone tasks
+                                ->whereNull('phase_id');
                         });
                 })
-                    // OR is a project resource (contributor, manager, viewer)
                     ->orWhereHas('resources', function ($resourceQuery) use ($user) {
                         $resourceQuery->where('user_id', $user->id);
                     })
-                    // OR project is directly shared with this user (not via role)
                     ->orWhereHas('shares', function ($shareQuery) use ($user) {
                         $shareQuery->where('shareable_type', 'user')
                             ->where('shareable_id', (string) $user->id);
                     });
             });
         }
-        // 'all' scope - no filtering (but still respects visibility)
 
+        // Status filter (defaults to active-view statuses; empty or invalid explicit filter shows all)
         $statusDefinitions = Project::statusDefinitions();
         $activeViewStatuses = Project::activeViewStatusValues();
         $allowedStatuses = $statusDefinitions->pluck('key')->all();
 
-        // Default to active-view statuses. Ignore an empty or invalid explicit filter,
-        // matching the tolerant behavior this page had before statuses were configurable.
         $requestedStatuses = $hasStatusFilter ? explode(',', (string) $status) : $activeViewStatuses;
         $validStatuses = array_values(array_intersect($requestedStatuses, $allowedStatuses));
         if (! $hasStatusFilter || $validStatuses !== []) {
@@ -115,11 +411,10 @@ class ProjectController extends Controller
         }
 
         // Time-based filter: Due in 7/14/30 days, Overdue
-        if ($timeFilter) {
+        if ($timeFilter !== '') {
             $today = \Carbon\Carbon::today();
 
             if ($timeFilter === 'overdue') {
-                // Projects with overdue tasks or phases
                 $query->where(function ($q) use ($today) {
                     $q->whereHas('phases', function ($phaseQuery) use ($today) {
                         $phaseQuery->where('end_date', '<', $today)
@@ -127,7 +422,6 @@ class ProjectController extends Controller
                     })->orWhereHas('phases.tasks', function ($taskQuery) use ($today) {
                         $taskQuery->where('status', '!=', 'completed')
                             ->where(function ($dateQuery) use ($today) {
-                                // Task explicit due_date or inherited from phase
                                 $dateQuery->where('due_date', '<', $today)
                                     ->orWhereHas('phase', function ($phaseQ) use ($today) {
                                         $phaseQ->where('end_date', '<', $today)
@@ -136,11 +430,10 @@ class ProjectController extends Controller
                             });
                     });
                 });
-            } elseif (in_array($timeFilter, ['7', '14', '30'])) {
+            } elseif (in_array($timeFilter, ['7', '14', '30'], true)) {
                 $daysAhead = (int) $timeFilter;
                 $futureDate = $today->copy()->addDays($daysAhead);
 
-                // Projects with tasks/phases due within timeframe
                 $query->where(function ($q) use ($today, $futureDate) {
                     $q->whereHas('phases', function ($phaseQuery) use ($today, $futureDate) {
                         $phaseQuery->whereBetween('end_date', [$today, $futureDate])
@@ -148,7 +441,6 @@ class ProjectController extends Controller
                     })->orWhereHas('phases.tasks', function ($taskQuery) use ($today, $futureDate) {
                         $taskQuery->where('status', '!=', 'completed')
                             ->where(function ($dateQuery) use ($today, $futureDate) {
-                                // Task explicit due_date or inherited from phase
                                 $dateQuery->whereBetween('due_date', [$today, $futureDate])
                                     ->orWhereHas('phase', function ($phaseQ) use ($today, $futureDate) {
                                         $phaseQ->whereBetween('end_date', [$today, $futureDate])
@@ -161,15 +453,35 @@ class ProjectController extends Controller
         }
 
         // Admin-only: Filter by project owner/manager
-        if ($ownerFilter && $user->isAdmin() && is_numeric($ownerFilter)) {
+        if ($ownerFilter !== '' && $user->isAdmin() && is_numeric($ownerFilter)) {
             $query->whereHas('resources', function ($q) use ($ownerFilter) {
                 $q->where('user_id', $ownerFilter)
                     ->where('role', 'manager');
             });
         }
 
+        // Project lead filter
+        if ($leadFilter !== '' && is_numeric($leadFilter)) {
+            $query->whereHas('shares', fn ($shares) => $shares
+                ->where('shareable_type', 'user')
+                ->where('is_leader', true)
+                ->where('shareable_id', (string) $leadFilter));
+        }
+
+        // Lane filter
+        if ($laneFilter !== '' && in_array($laneFilter, Project::LANE_VALUES, true)) {
+            $query->where('lane', $laneFilter);
+        }
+
+        // Department filter (matches home or nested department)
+        if ($departmentFilter !== '' && is_numeric($departmentFilter)) {
+            $query->where(fn ($q) => $q
+                ->where('department_id', $departmentFilter)
+                ->orWhere('nested_department_id', $departmentFilter));
+        }
+
         // Search filter: name and description
-        if ($search) {
+        if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', '%'.$search.'%')
                     ->orWhere('description', 'like', '%'.$search.'%');
@@ -177,142 +489,87 @@ class ProjectController extends Controller
         }
 
         // Tag filter
-        if ($tagFilter && is_numeric($tagFilter)) {
+        if ($tagFilter !== '' && is_numeric($tagFilter)) {
             $query->withTag((int) $tagFilter);
         }
 
-        // Limit for modal
-        $limit = $request->input('limit');
-        if ($limit && is_numeric($limit)) {
-            $query = $query->limit($limit);
+        return $query;
+    }
+
+    /**
+     * Execute and sort a filtered projects query.
+     *
+     * @param  array<string, string>  $filters
+     */
+    protected function sortFilteredProjects($query, User $user, array $filters)
+    {
+        $sort = ($filters['sort'] ?? '') !== '' ? $filters['sort'] : 'alphabetical';
+
+        if ($sort === 'alphabetical') {
+            return $query->orderBy('name', 'asc')->get();
         }
 
-        // Apply sorting
-        $sort = $request->input('sort', 'alphabetical');
-        if ($sort === 'alphabetical') {
-            $projects = $query->orderBy('name', 'asc')->get();
-        } elseif ($sort === 'recent_activity') {
-            // Sort by: 1) Projects with user's tasks first, 2) Recent activity
+        if ($sort === 'recent_activity') {
             $projects = $query->orderBy('updated_at', 'desc')->get();
 
-            // Partition projects: user has tasks vs. doesn't have tasks
-            $userHasTasks = $projects->filter(function ($project) use ($user) {
-                // Check tasks in phases
-                $hasPhaseTask = $project->phases->some(function ($phase) use ($user) {
-                    return $phase->tasks->some(function ($task) use ($user) {
-                        return $task->users->contains($user->id);
-                    });
-                });
-
-                // Check standalone tasks (tasks without phases)
-                $hasStandaloneTask = $project->columns->some(function ($column) use ($user) {
-                    return $column->tasks->where('phase_id', null)->some(function ($task) use ($user) {
-                        return $task->users->contains($user->id);
-                    });
-                });
+            $hasUserTasks = function ($project) use ($user) {
+                $hasPhaseTask = $project->phases->some(fn ($phase) => $phase->tasks->some(fn ($task) => $task->users->contains($user->id)));
+                $hasStandaloneTask = $project->columns->some(fn ($column) => $column->tasks->where('phase_id', null)->some(fn ($task) => $task->users->contains($user->id)));
 
                 return $hasPhaseTask || $hasStandaloneTask;
-            })->sortByDesc('updated_at')->values();
+            };
 
-            $userNoTasks = $projects->reject(function ($project) use ($user) {
-                // Check tasks in phases
-                $hasPhaseTask = $project->phases->some(function ($phase) use ($user) {
-                    return $phase->tasks->some(function ($task) use ($user) {
-                        return $task->users->contains($user->id);
-                    });
-                });
+            $userHasTasks = $projects->filter($hasUserTasks)->sortByDesc('updated_at')->values();
+            $userNoTasks = $projects->reject($hasUserTasks)->sortByDesc('updated_at')->values();
 
-                // Check standalone tasks (tasks without phases)
-                $hasStandaloneTask = $project->columns->some(function ($column) use ($user) {
-                    return $column->tasks->where('phase_id', null)->some(function ($task) use ($user) {
-                        return $task->users->contains($user->id);
-                    });
-                });
+            return $userHasTasks->merge($userNoTasks);
+        }
 
-                return $hasPhaseTask || $hasStandaloneTask;
-            })->sortByDesc('updated_at')->values();
-
-            $projects = $userHasTasks->merge($userNoTasks);
-        } elseif ($sort === 'status') {
-            $projects = $query->orderBy(
+        if ($sort === 'status') {
+            return $query->orderBy(
                 ProjectStatus::select('position')->whereColumn('project_statuses.key', 'projects.status')
             )->orderBy('name', 'asc')->get();
-        } else {
-            // Default fallback
-            $projects = $query->orderBy('updated_at', 'desc')->get();
         }
 
-        // If this is an HTMX request, return only the projects list partial
-        if ($request->header('HX-Request')) {
-            return view('projects.partials.projects-list', compact('projects', 'favoriteProjectIds'));
-        }
+        return $query->orderBy('updated_at', 'desc')->get();
+    }
+
+    /**
+     * Shared view data for the unified projects toolbar partial.
+     *
+     * @param  array<string, string>  $filters
+     * @return array<string, mixed>
+     */
+    protected function projectsToolbarData(User $user, string $activeView, array $filters, int $projectsCount): array
+    {
+        $statusDefinitions = Project::statusDefinitions();
+        $activeViewStatuses = Project::activeViewStatusValues();
 
         $tagOptions = Tag::whereHas('projects', function ($projectQuery) use ($user) {
             $projectQuery->visibleTo($user);
         })->orderBy('name')->get();
 
-        return view('projects.index', compact(
-            'projects',
-            'favoriteProjectIds',
-            'tagOptions',
-            'statusDefinitions',
-            'activeViewStatuses'
-        ));
-    }
-
-    /**
-     * Admin-only table view: all projects with status, team, tags, and launch date.
-     */
-    public function tableView(Request $request)
-    {
-        $projects = Project::with(['tags', 'columns.tasks.users', 'shares', 'department', 'nestedDepartment', 'majorOffice', 'statusDefinition', 'typeDefinition'])
-            ->orderBy(ProjectStatus::select('position')->whereColumn('project_statuses.key', 'projects.status'))
-            ->orderBy('name', 'asc')
-            ->get();
-
-        // Resolve all user-type share targets in a single query
-        $sharedUserIds = $projects->flatMap(
-            fn ($p) => $p->shares->where('shareable_type', 'user')->pluck('shareable_id')
-        )->unique()->values()->toArray();
-
-        $sharedUsers = User::whereIn('id', $sharedUserIds)->get()->keyBy('id');
-
-        return view('projects.table', compact('projects', 'sharedUsers'));
-    }
-
-    /**
-     * Show all projects as cards grouped by their shared project status.
-     */
-    public function kanban(Request $request)
-    {
-        $statuses = ProjectStatus::query()->ordered()->get();
-        $query = Project::visibleTo($request->user())
-            ->with(['tags', 'department', 'nestedDepartment', 'majorOffice', 'statusDefinition', 'shares.user']);
-        if ($request->filled('lead')) {
-            $query->whereHas('shares', fn ($shares) => $shares->where('shareable_type', 'user')->where('is_leader', true)->where('shareable_id', $request->query('lead')));
-        }
-        if ($request->filled('lane') && in_array($request->query('lane'), Project::LANE_VALUES, true)) {
-            $query->where('lane', $request->query('lane'));
-        }
-        if ($request->filled('department')) {
-            $departmentId = $request->query('department');
-            $query->where(fn ($projects) => $projects->where('department_id', $departmentId)->orWhere('nested_department_id', $departmentId));
-        }
-        $projects = $query
-            ->orderBy('name')
-            ->get()
-            ->groupBy('status');
-
-        $projectLeads = \App\Models\User::query()->whereHas('projectShares', fn ($shares) => $shares->where('is_leader', true))->orderBy('name')->get();
         $departments = Department::orderBy('name')->get();
+        $projectLeads = User::query()
+            ->whereHas('projectShares', fn ($shares) => $shares->where('is_leader', true))
+            ->orderBy('name')
+            ->get();
+        $ownerOptions = $user->isAdmin()
+            ? User::where('active', true)->orderBy('name')->get()
+            : collect();
 
-        return view('projects.kanban', [
-            'statuses' => $statuses,
-            'projectsByStatus' => $projects,
-            'projectLeads' => $projectLeads,
+        return [
+            'activeView' => $activeView,
+            'filters' => $filters,
+            'hasActiveFilters' => $this->hasActiveProjectFilters($filters, $activeViewStatuses),
+            'projectsCount' => $projectsCount,
+            'statusDefinitions' => $statusDefinitions,
+            'activeViewStatuses' => $activeViewStatuses,
+            'tagOptions' => $tagOptions,
             'departments' => $departments,
-            'canMoveProjects' => $request->user()->isAdmin() || $request->user()->isTeam(),
-        ]);
+            'projectLeads' => $projectLeads,
+            'ownerOptions' => $ownerOptions,
+        ];
     }
 
     /** Move a project between the shared status columns on the portfolio board. */

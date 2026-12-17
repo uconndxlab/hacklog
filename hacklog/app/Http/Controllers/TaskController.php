@@ -12,6 +12,159 @@ use Illuminate\Validation\Rule;
 class TaskController extends Controller
 {
     /**
+     * Display open, unassigned tasks across accessible active projects for team members and admins.
+     */
+    public function unassigned(Request $request)
+    {
+        $user = $request->user();
+        if ($user->isClient()) {
+            abort(403);
+        }
+
+        $activeViewStatuses = Project::activeViewStatusValues();
+        $openStatuses = array_values(array_diff(Task::STATUSES, ['completed']));
+
+        $search = trim((string) $request->query('search', ''));
+        $projectId = $request->query('project_id');
+        $priority = (string) $request->query('priority', '');
+        $weight = (string) $request->query('weight', '');
+        $status = (string) $request->query('status', '');
+        $sort = (string) $request->query('sort', 'priority');
+
+        $allowedSorts = ['priority', 'due_date', 'newest', 'updated'];
+        if (! in_array($sort, $allowedSorts, true)) {
+            $sort = 'priority';
+        }
+
+        $query = Task::withoutGlobalScope('ordered')
+            ->whereDoesntHave('users')
+            ->where('status', '!=', 'completed')
+            ->whereHas('column.project', function ($projectQuery) use ($user, $activeViewStatuses) {
+                $projectQuery->visibleTo($user)
+                    ->whereIn('status', $activeViewStatuses);
+            })
+            ->with(['column.project.statusDefinition', 'phase']);
+
+        if ($search !== '') {
+            $numericSearch = ltrim($search, '#');
+            $query->where(function ($searchQuery) use ($search, $numericSearch) {
+                $searchQuery->where('title', 'like', '%'.$search.'%');
+                if ($numericSearch !== '' && ctype_digit($numericSearch)) {
+                    $searchQuery->orWhere('id', (int) $numericSearch);
+                }
+            });
+        }
+
+        if ($projectId !== null && $projectId !== '' && ctype_digit((string) $projectId)) {
+            $query->whereHas('column', function ($columnQuery) use ($projectId) {
+                $columnQuery->where('project_id', (int) $projectId);
+            });
+        } else {
+            $projectId = '';
+        }
+
+        if (in_array($priority, Task::PRIORITY_VALUES, true)) {
+            $query->where('priority', $priority);
+        } else {
+            $priority = '';
+        }
+
+        if (in_array($weight, Task::WEIGHT_VALUES, true)) {
+            $query->where('weight', $weight);
+        } else {
+            $weight = '';
+        }
+
+        if (in_array($status, $openStatuses, true)) {
+            $query->where('status', $status);
+        } else {
+            $status = '';
+        }
+
+        switch ($sort) {
+            case 'due_date':
+                $query->orderByRaw('CASE WHEN due_date IS NULL THEN 1 ELSE 0 END ASC')
+                    ->orderBy('due_date', 'asc')
+                    ->orderByRaw("CASE WHEN priority = 'high' THEN 1 WHEN priority = 'medium' THEN 2 WHEN priority = 'low' THEN 3 ELSE 4 END ASC")
+                    ->orderBy('created_at', 'desc');
+                break;
+            case 'newest':
+                $query->orderBy('created_at', 'desc')->orderBy('id', 'desc');
+                break;
+            case 'updated':
+                $query->orderBy('updated_at', 'desc')->orderBy('id', 'desc');
+                break;
+            case 'priority':
+            default:
+                $query->orderByRaw("CASE WHEN priority = 'high' THEN 1 WHEN priority = 'medium' THEN 2 WHEN priority = 'low' THEN 3 ELSE 4 END ASC")
+                    ->orderByRaw('CASE WHEN due_date IS NULL THEN 1 ELSE 0 END ASC')
+                    ->orderBy('due_date', 'asc')
+                    ->orderBy('created_at', 'desc');
+                break;
+        }
+
+        $tasks = $query->paginate(50)->withQueryString();
+
+        $projects = Project::visibleTo($user)
+            ->whereIn('status', $activeViewStatuses)
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        $filters = [
+            'search' => $search,
+            'project_id' => $projectId !== '' ? (string) $projectId : '',
+            'priority' => $priority,
+            'weight' => $weight,
+            'status' => $status,
+            'sort' => $sort,
+        ];
+
+        $hasActiveFilters = $search !== ''
+            || $projectId !== ''
+            || $priority !== ''
+            || $weight !== ''
+            || $status !== ''
+            || $sort !== 'priority';
+
+        return view('tasks.unassigned', compact(
+            'tasks',
+            'projects',
+            'openStatuses',
+            'filters',
+            'hasActiveFilters'
+        ));
+    }
+
+    /**
+     * Self-assign an unassigned task to the authenticated team member or admin.
+     */
+    public function claim(Request $request, Task $task)
+    {
+        $user = $request->user();
+        if ($user->isClient()) {
+            abort(403);
+        }
+
+        $task->load('column.project');
+        $project = $task->column?->project;
+
+        abort_unless($project && Project::visibleTo($user)->whereKey($project->id)->exists(), 403);
+
+        if ($task->users()->syncWithoutDetaching([$user->id])['attached']) {
+            $task->updated_by = $user->id;
+            $task->save();
+            \App\Models\TaskActivity::log($task->id, $user->id, 'assignees_changed', ['added' => [$user->id]]);
+            app(ProjectSlackNotificationService::class)->queueTaskUpdated($task);
+        }
+
+        if ($request->header('HX-Request')) {
+            return response('', 200);
+        }
+
+        return redirect()->back()->with('success', "Assigned \"{$task->title}\" to you.");
+    }
+
+    /**
      * Display a listing of the resource.
      */
     public function index(Project $project, Phase $phase)

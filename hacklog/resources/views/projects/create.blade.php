@@ -3,123 +3,127 @@
 @section('title', 'Create Project')
 
 @section('content')
-<div class="row">
-    <div class="col-lg-8">
-        <h1 class="mb-4">Create Project</h1>
+    <div class="max-w-3xl">
+        <div class="mb-6">
+            <a href="{{ route('projects.index') }}" class="text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 no-underline">← Back to Projects</a>
+            <h1 class="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 mt-1.5 mb-0">Create Project</h1>
+        </div>
 
-        <div class="card">
-            <div class="card-body">
-                <form action="{{ route('projects.store') }}" method="POST">
-            @csrf
+        <div class="hl-card">
+            <div class="hl-card-body">
+                <form action="{{ route('projects.store') }}" method="POST" class="space-y-5">
+                    @csrf
 
-            <div class="mb-3">
-                <label for="name" class="form-label">Project Name</label>
-                <input 
-                    type="text" 
-                    class="form-control @error('name') is-invalid @enderror" 
-                    id="name" 
-                    name="name" 
-                    value="{{ old('name') }}" 
-                    required>
-                @error('name')
-                    <div class="invalid-feedback">{{ $message }}</div>
-                @enderror
-            </div>
-
-            <div class="mb-3">
-                <label for="description" class="form-label">Description</label>
-                <input 
-                    id="description" 
-                    type="hidden" 
-                    name="description" 
-                    value="{{ old('description') }}">
-                <trix-editor input="description" class="@error('description') is-invalid @enderror"></trix-editor>
-                @error('description')
-                    <div class="invalid-feedback d-block">{{ $message }}</div>
-                @enderror
-            </div>
-
-            <div class="mb-3">
-                <label for="status" class="form-label">Status</label>
-                <select 
-                    class="form-select @error('status') is-invalid @enderror" 
-                    id="status" 
-                    name="status" 
-                    required>
-                    @foreach(\App\Models\Project::statusDefinitions() as $statusOption)
-                        <option value="{{ $statusOption->key }}" @selected(old('status', \App\Models\Project::STATUS_ACTIVE) === $statusOption->key)>{{ $statusOption->name }}</option>
-                    @endforeach
-                </select>
-                @error('status')
-                    <div class="invalid-feedback">{{ $message }}</div>
-                @enderror
-            </div>
-
-            <div class="mb-3">
-                <label for="staffing_model" class="form-label">Staffing Model</label>
-                <select 
-                    class="form-select @error('staffing_model') is-invalid @enderror" 
-                    id="staffing_model" 
-                    name="staffing_model" 
-                    required>
-                    <option value="dedicated" {{ old('staffing_model', 'dedicated') === 'dedicated' ? 'selected' : '' }}>Dedicated Team</option>
-                    <option value="shared" {{ old('staffing_model') === 'shared' ? 'selected' : '' }}>Shared</option>
-                </select>
-                <div class="form-text">
-                    Dedicated Team: Tasks remain within the project team. Shared: Unassigned tasks appear in the global task feed.
-                </div>
-                @error('staffing_model')
-                    <div class="invalid-feedback">{{ $message }}</div>
-                @enderror
-            </div>
-
-            @include('projects.partials.slack-fields', ['project' => null])
-
-            @if(!auth()->user()->isClient())
-                @php
-                    $selectedTagIds = collect(old('tags', []))->map(fn($id) => (int) $id)->all();
-                @endphp
-                <input type="hidden" name="tags_sync" value="1">
-                @include('projects.partials.tag-picker', [
-                    'availableTags' => $availableTags,
-                    'selectedTagIds' => $selectedTagIds,
-                    'newTagsValue' => old('new_tags', ''),
-                    'selectId' => 'tags',
-                    'newTagsId' => 'new_tags',
-                ])
-            @endif
-
-            @if(!auth()->user()->isClient())
-                <hr class="my-4">
-                <h3 class="h6 text-muted text-uppercase mb-3">Inventory classification</h3>
-                @include('projects.partials.classification-fields')
-            @endif
-
-            <div class="mb-3">
-                <div class="form-check">
-                    <input 
-                        class="form-check-input" 
-                        type="checkbox" 
-                        id="use_default_columns" 
-                        name="use_default_columns" 
-                        value="1"
-                        {{ old('use_default_columns', true) ? 'checked' : '' }}>
-                    <label class="form-check-label" for="use_default_columns">
-                        Use default columns
-                    </label>
-                    <div class="form-text">
-                        Creates standard columns: Backlog, In Progress, On hold, Ready for Testing, Completed
+                    <div>
+                        <label for="name" class="hl-label">Project Name</label>
+                        <input
+                            type="text"
+                            class="hl-input @error('name') !border-red-500 @enderror"
+                            id="name"
+                            name="name"
+                            value="{{ old('name') }}"
+                            required>
+                        @error('name')
+                            <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
+                        @enderror
                     </div>
-                </div>
-            </div>
 
-            <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-primary">Create Project</button>
-                <a href="{{ route('projects.index') }}" class="btn btn-outline-secondary">Cancel</a>
-            </div>
-        </form>
+                    <div>
+                        <label for="description" class="hl-label">Description</label>
+                        <input
+                            id="description"
+                            type="hidden"
+                            name="description"
+                            value="{{ old('description') }}">
+                        <trix-editor input="description" class="@error('description') is-invalid @enderror"></trix-editor>
+                        @error('description')
+                            <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="status" class="hl-label">Status</label>
+                            <select
+                                class="hl-select @error('status') !border-red-500 @enderror"
+                                id="status"
+                                name="status"
+                                required>
+                                @foreach(\App\Models\Project::statusDefinitions() as $statusOption)
+                                    <option value="{{ $statusOption->key }}" @selected(old('status', \App\Models\Project::STATUS_ACTIVE) === $statusOption->key)>{{ $statusOption->name }}</option>
+                                @endforeach
+                            </select>
+                            @error('status')
+                                <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="staffing_model" class="hl-label">Staffing Model</label>
+                            <select
+                                class="hl-select @error('staffing_model') !border-red-500 @enderror"
+                                id="staffing_model"
+                                name="staffing_model"
+                                required>
+                                <option value="dedicated" {{ old('staffing_model', 'dedicated') === 'dedicated' ? 'selected' : '' }}>Dedicated Team</option>
+                                <option value="shared" {{ old('staffing_model') === 'shared' ? 'selected' : '' }}>Shared</option>
+                            </select>
+                            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1 mb-0">
+                                Dedicated Team: Tasks remain within the project team. Shared: Unassigned tasks appear in the global task feed.
+                            </p>
+                            @error('staffing_model')
+                                <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+
+                    @include('projects.partials.slack-fields', ['project' => null])
+
+                    @if(!auth()->user()->isClient())
+                        @php
+                            $selectedTagIds = collect(old('tags', []))->map(fn($id) => (int) $id)->all();
+                        @endphp
+                        <input type="hidden" name="tags_sync" value="1">
+                        @include('projects.partials.tag-picker', [
+                            'availableTags' => $availableTags,
+                            'selectedTagIds' => $selectedTagIds,
+                            'newTagsValue' => old('new_tags', ''),
+                            'selectId' => 'tags',
+                            'newTagsId' => 'new_tags',
+                        ])
+                    @endif
+
+                    @if(!auth()->user()->isClient())
+                        <div class="pt-4 border-t border-zinc-200 dark:border-zinc-800 space-y-4">
+                            <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 m-0">Inventory Classification</h2>
+                            @include('projects.partials.classification-fields')
+                        </div>
+                    @endif
+
+                    <div class="pt-4 border-t border-zinc-200 dark:border-zinc-800">
+                        <label class="flex items-start gap-2.5 cursor-pointer" for="use_default_columns">
+                            <input
+                                class="mt-0.5 rounded border-zinc-300 dark:border-zinc-700 text-indigo-600 focus:ring-indigo-500"
+                                type="checkbox"
+                                id="use_default_columns"
+                                name="use_default_columns"
+                                value="1"
+                                {{ old('use_default_columns', true) ? 'checked' : '' }}>
+                            <span>
+                                <span class="block text-sm font-medium text-zinc-900 dark:text-zinc-100">Use default columns</span>
+                                <span class="block text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                                    Creates standard columns: Backlog, In Progress, On hold, Ready for Testing, Completed
+                                </span>
+                            </span>
+                        </label>
+                    </div>
+
+                    <div class="flex items-center gap-2 pt-2">
+                        <button type="submit" class="hl-btn hl-btn-primary">Create Project</button>
+                        <a href="{{ route('projects.index') }}" class="hl-btn hl-btn-secondary">Cancel</a>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
-</div>
 @endsection

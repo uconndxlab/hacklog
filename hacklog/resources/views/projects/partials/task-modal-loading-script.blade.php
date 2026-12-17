@@ -1,8 +1,8 @@
 <script>
 (function () {
     const loadingMarkup = `
-        <div class="text-center py-4" style="flex: 1; display: flex; align-items: center; justify-content: center;">
-            <div class="spinner-border text-primary" role="status">
+        <div class="text-center py-8" style="flex: 1; display: flex; align-items: center; justify-content: center;">
+            <div class="spinner-border text-indigo-600 dark:text-indigo-400" role="status">
                 <span class="visually-hidden">Loading task...</span>
             </div>
         </div>`;

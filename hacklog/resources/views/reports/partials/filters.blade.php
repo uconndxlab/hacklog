@@ -34,81 +34,83 @@
     }
 @endphp
 
-<form method="GET" action="{{ route('reports.index') }}" class="mb-4" id="report-filter-form">
-    <input type="hidden" name="sort" value="{{ request('sort', 'name') }}">
-    <input type="hidden" name="direction" value="{{ request('direction', 'asc') }}">
-    <div class="row g-2 align-items-end">
-        <div class="col-6 col-md-4 col-xl">
-            <label for="status" class="form-label small mb-1">Status</label>
-            <select id="status" name="status" class="form-select form-select-sm" onchange="this.form.submit()">
-                <option value="">All statuses</option>
-                @foreach($statusLabels as $value => $label)
-                    <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div class="col-6 col-md-4 col-xl">
-            <label for="type" class="form-label small mb-1">Type</label>
-            <select id="type" name="type" class="form-select form-select-sm" onchange="this.form.submit()">
-                <option value="">All types</option>
-                @foreach($typeLabels as $value => $label)
-                    <option value="{{ $value }}" @selected(request('type') === $value)>{{ $label }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div class="col-6 col-md-4 col-xl">
-            <label for="department" class="form-label small mb-1">Department</label>
-            <select id="department" name="department" class="form-select form-select-sm" onchange="this.form.submit()">
-                <option value="">All departments</option>
-                @foreach($departments as $department)
-                    <option value="{{ $department->id }}" @selected((string) request('department') === (string) $department->id)>{{ $department->name }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div class="col-6 col-md-4 col-xl">
-            <label for="office" class="form-label small mb-1">Office</label>
-            <select id="office" name="office" class="form-select form-select-sm" onchange="this.form.submit()">
-                <option value="">All offices</option>
-                @foreach($offices as $office)
-                    <option value="{{ $office->id }}" @selected((string) request('office') === (string) $office->id)>{{ $office->name }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div class="col-6 col-md-4 col-xl">
-            <label for="affiliation" class="form-label small mb-1">Affiliation</label>
-            <select id="affiliation" name="affiliation" class="form-select form-select-sm" onchange="this.form.submit()">
-                <option value="">All</option>
-                @foreach(\App\Models\Project::AFFILIATION_LABELS as $value => $label)
-                    <option value="{{ $value }}" @selected(request('affiliation') === $value)>{{ $label }}</option>
-                @endforeach
-            </select>
-        </div>
-        <div class="col-6 col-md-4 col-xl">
-            <label for="grant" class="form-label small mb-1">Grant</label>
-            <select id="grant" name="grant" class="form-select form-select-sm" onchange="this.form.submit()">
-                <option value="">All</option>
-                <option value="1" @selected(request('grant') === '1')>Funded</option>
-                <option value="0" @selected(request('grant') === '0')>No grant</option>
-            </select>
-        </div>
-        <div class="col-12 col-md-8 col-xl-3">
-            <label for="search" class="form-label small mb-1">Search</label>
-            <div class="input-group input-group-sm">
-                <input type="text" id="search" name="search" value="{{ request('search') }}" class="form-control" placeholder="Project name">
-                <button type="submit" class="btn btn-primary">Filter</button>
+<div class="hl-card p-3.5 mb-5">
+    <form method="GET" action="{{ route('reports.index') }}" id="report-filter-form">
+        <input type="hidden" name="sort" value="{{ request('sort', 'name') }}">
+        <input type="hidden" name="direction" value="{{ request('direction', 'asc') }}">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-2.5 items-end">
+            <div>
+                <label for="status" class="hl-label !text-xs !mb-1">Status</label>
+                <select id="status" name="status" class="hl-select !py-1.5 !text-xs" onchange="this.form.submit()">
+                    <option value="">All statuses</option>
+                    @foreach($statusLabels as $value => $label)
+                        <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="type" class="hl-label !text-xs !mb-1">Type</label>
+                <select id="type" name="type" class="hl-select !py-1.5 !text-xs" onchange="this.form.submit()">
+                    <option value="">All types</option>
+                    @foreach($typeLabels as $value => $label)
+                        <option value="{{ $value }}" @selected(request('type') === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="department" class="hl-label !text-xs !mb-1">Department</label>
+                <select id="department" name="department" class="hl-select !py-1.5 !text-xs" onchange="this.form.submit()">
+                    <option value="">All departments</option>
+                    @foreach($departments as $department)
+                        <option value="{{ $department->id }}" @selected((string) request('department') === (string) $department->id)>{{ $department->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="office" class="hl-label !text-xs !mb-1">Office</label>
+                <select id="office" name="office" class="hl-select !py-1.5 !text-xs" onchange="this.form.submit()">
+                    <option value="">All offices</option>
+                    @foreach($offices as $office)
+                        <option value="{{ $office->id }}" @selected((string) request('office') === (string) $office->id)>{{ $office->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="affiliation" class="hl-label !text-xs !mb-1">Affiliation</label>
+                <select id="affiliation" name="affiliation" class="hl-select !py-1.5 !text-xs" onchange="this.form.submit()">
+                    <option value="">All</option>
+                    @foreach(\App\Models\Project::AFFILIATION_LABELS as $value => $label)
+                        <option value="{{ $value }}" @selected(request('affiliation') === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="grant" class="hl-label !text-xs !mb-1">Grant</label>
+                <select id="grant" name="grant" class="hl-select !py-1.5 !text-xs" onchange="this.form.submit()">
+                    <option value="">All</option>
+                    <option value="1" @selected(request('grant') === '1')>Funded</option>
+                    <option value="0" @selected(request('grant') === '0')>No grant</option>
+                </select>
+            </div>
+            <div class="col-span-2">
+                <label for="search" class="hl-label !text-xs !mb-1">Search</label>
+                <div class="flex items-center gap-1.5">
+                    <input type="text" id="search" name="search" value="{{ request('search') }}" class="hl-input !py-1.5 !text-xs" placeholder="Project name">
+                    <button type="submit" class="hl-btn hl-btn-primary hl-btn-sm shrink-0">Filter</button>
+                </div>
             </div>
         </div>
-    </div>
-</form>
+    </form>
 
-@if(count($chips) > 0)
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
-        @foreach($chips as $chip)
-            <a href="{{ $chip['url'] }}" class="badge rounded-pill text-decoration-none report-filter-chip">
-                {{ $chip['label'] }}
-                <span aria-hidden="true">&times;</span>
-            </a>
-        @endforeach
-        <a href="{{ route('reports.index') }}" class="small text-muted">Clear</a>
-    </div>
-@endif
+    @if(count($chips) > 0)
+        <div class="flex flex-wrap items-center gap-1.5 mt-3 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+            @foreach($chips as $chip)
+                <a href="{{ $chip['url'] }}" class="hl-badge hl-badge-indigo hover:opacity-80 no-underline transition-opacity">
+                    {{ $chip['label'] }}
+                    <span aria-hidden="true" class="ml-0.5">&times;</span>
+                </a>
+            @endforeach
+            <a href="{{ route('reports.index') }}" class="text-xs text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 ml-1 no-underline">Clear all</a>
+        </div>
+    @endif
+</div>

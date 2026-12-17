@@ -1,37 +1,44 @@
-{{-- 
+{{--
     Project Header Component
     Displays project identity consistently across all project pages
     @param \App\Models\Project $project
 --}}
-<div class="mb-3">
-    <h1 class="mb-2">{{ $project->name }}</h1>
-    <div class="d-flex align-items-center gap-2 flex-wrap">
+<div class="mb-4">
+    <h1 class="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 mb-2">{{ $project->name }}</h1>
+    <div class="flex items-center gap-2 flex-wrap">
         @php
             $canChangeProjectStatus = auth()->check() && (auth()->user()->isAdmin() || auth()->user()->isTeam());
             $headerStatusDefinitions = \App\Models\Project::statusDefinitions();
         @endphp
         @if($canChangeProjectStatus)
-            <div class="position-relative d-inline-block" data-project-status-picker
+            <div class="relative inline-block" data-project-status-picker
                  data-status-url="{{ route('projects.status.move', $project) }}"
                  data-csrf="{{ csrf_token() }}">
-                <button type="button" class="badge border-0"
-                        style="background-color: {{ $project->statusColor() }}; color: {{ $project->statusTextColor() }}"
+                <button type="button"
+                        class="hl-status-pill"
+                        style="--status-color: {{ $project->statusColor() }};"
                         aria-haspopup="true" aria-expanded="false" data-status-toggle>
-                    {{ $project->statusLabel() }}
+                    <span class="hl-status-pill-dot" aria-hidden="true"></span>
+                    <span data-status-label>{{ $project->statusLabel() }}</span>
+                    <svg class="w-3 h-3 opacity-60 shrink-0" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 4.5l3 3 3-3" />
+                    </svg>
                 </button>
-                <div class="position-absolute top-100 start-0 mt-1 p-1 bg-white border rounded shadow-sm"
-                     style="display:none; z-index:1050; min-width: 10rem" data-status-menu>
+                <div class="absolute top-full left-0 mt-1.5 p-1 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg shadow-lg min-w-[10.5rem]"
+                     style="display:none; z-index:1050;" data-status-menu>
                     @foreach($headerStatusDefinitions as $statusDefinition)
-                        <button type="button" class="btn btn-sm w-100 text-start mb-1" data-status-option
+                        <button type="button"
+                                class="flex items-center gap-2 w-full text-left px-2.5 py-1.5 rounded-md text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 border-0 bg-transparent cursor-pointer transition-colors"
+                                data-status-option
                                 data-status="{{ $statusDefinition->key }}"
                                 data-label="{{ $statusDefinition->name }}"
-                                data-color="{{ $statusDefinition->color }}"
-                                data-text-color="{{ $statusDefinition->textColor() }}">
-                            {{ $statusDefinition->name }}
+                                data-color="{{ $statusDefinition->color }}">
+                            <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ $statusDefinition->color }}"></span>
+                            <span>{{ $statusDefinition->name }}</span>
                         </button>
                     @endforeach
                 </div>
-                <span class="visually-hidden" role="status" aria-live="polite" data-status-feedback></span>
+                <span class="sr-only" role="status" aria-live="polite" data-status-feedback></span>
             </div>
             <script>
             document.addEventListener('DOMContentLoaded', () => {
@@ -66,9 +73,13 @@
                                     body: JSON.stringify({ status: option.dataset.status }),
                                 });
                                 if (!response.ok) throw new Error('Unable to update status');
-                                toggle.textContent = option.dataset.label;
-                                toggle.style.backgroundColor = option.dataset.color;
-                                toggle.style.color = option.dataset.textColor;
+                                const labelEl = toggle.querySelector('[data-status-label]');
+                                if (labelEl) {
+                                    labelEl.textContent = option.dataset.label;
+                                } else {
+                                    toggle.textContent = option.dataset.label;
+                                }
+                                toggle.style.setProperty('--status-color', option.dataset.color);
                                 feedback.textContent = 'Project status saved';
                             } catch (error) {
                                 feedback.textContent = 'Could not save project status';
@@ -88,22 +99,24 @@
             });
             </script>
         @else
-            <span class="badge" style="background-color: {{ $project->statusColor() }}; color: {{ $project->statusTextColor() }}">
-                {{ $project->statusLabel() }}
+            <span class="hl-status-pill" style="--status-color: {{ $project->statusColor() }};">
+                <span class="hl-status-pill-dot" aria-hidden="true"></span>
+                <span>{{ $project->statusLabel() }}</span>
             </span>
         @endif
-        <span class="text-muted small">
+
+        <span class="text-xs text-zinc-500 dark:text-zinc-400 tabular-nums">
             Created {{ $project->created_at->format('M j, Y') }}
         </span>
 
         @foreach($project->tags as $tag)
-            <span class="badge rounded-pill text-bg-light border">
+            <span class="hl-badge hl-badge-zinc">
                 {{ $tag->name }}
             </span>
         @endforeach
 
         @if($project->projectTypeLabel())
-            <span class="badge rounded-pill text-bg-secondary">{{ $project->projectTypeLabel() }}</span>
+            <span class="hl-badge hl-badge-indigo">{{ $project->projectTypeLabel() }}</span>
         @endif
     </div>
 </div>

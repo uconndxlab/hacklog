@@ -1,29 +1,21 @@
-<div class="row g-3 mb-4">
-    <div class="col-lg-4">
-        <div class="card h-100">
-            <div class="card-body">
-                <h2 class="text-uppercase text-muted small fw-semibold mb-2">All Projects by Status</h2>
-                @if($statusCounts->isEmpty())
-                    <p class="text-muted small mb-0">No projects to chart.</p>
-                @else
-                    <div id="status-chart" style="min-height: 220px;"></div>
-                @endif
-            </div>
-        </div>
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
+    <div class="hl-card h-full p-4">
+        <h2 class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2 m-0">All Projects by Status</h2>
+        @if($statusCounts->isEmpty())
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 m-0">No projects to chart.</p>
+        @else
+            <div id="status-chart" style="min-height: 220px;"></div>
+        @endif
     </div>
-    <div class="col-lg-4">
-        <div class="card h-100">
-            <div class="card-body">
-                <h2 class="text-uppercase text-muted small fw-semibold mb-2">All Projects by Type</h2>
-                @if($typeCounts->isEmpty())
-                    <p class="text-muted small mb-0">No project types to chart.</p>
-                @else
-                    <div id="type-chart" style="min-height: 220px;"></div>
-                @endif
-            </div>
-        </div>
+    <div class="hl-card h-full p-4">
+        <h2 class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2 m-0">All Projects by Type</h2>
+        @if($typeCounts->isEmpty())
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 m-0">No project types to chart.</p>
+        @else
+            <div id="type-chart" style="min-height: 220px;"></div>
+        @endif
     </div>
-    <div class="col-lg-4">
+    <div>
         @include('reports.partials.summary')
     </div>
 </div>
@@ -48,12 +40,15 @@
         return @json(route('reports.index')) + (qs ? '?' + qs : '');
     };
 
+    const isDark = document.documentElement.classList.contains('theme-dark');
+
     const pieOptions = function (el, slices, colors, activeValue, filterKey) {
         let suppressNext = false;
         const chart = new ApexCharts(el, {
             chart: {
                 type: 'pie',
                 height: 220,
+                background: 'transparent',
                 toolbar: { show: false },
                 animations: { enabled: true, speed: 300 },
                 events: {
@@ -73,15 +68,19 @@
                 position: 'right',
                 fontSize: '12px',
                 labels: {
-                    colors: document.documentElement.classList.contains('theme-dark') ? '#e2e6eb' : '#373d3f',
+                    colors: isDark ? '#a1a1aa' : '#52525b',
                 },
                 formatter: function (label, opts) {
                     return label + ' (' + opts.w.globals.series[opts.seriesIndex] + ')';
                 },
             },
             dataLabels: { enabled: false },
-            stroke: { width: 2 },
+            stroke: {
+                width: 2,
+                colors: [isDark ? '#18181b' : '#ffffff'],
+            },
             tooltip: {
+                theme: isDark ? 'dark' : 'light',
                 y: {
                     formatter: function (val) { return val + (val === 1 ? ' project' : ' projects'); },
                 },
@@ -117,7 +116,7 @@
 
     const typeEl = document.getElementById('type-chart');
     const typeSlices = @json($typeCounts);
-    const typePalette = ['#2563eb', '#7c3aed', '#16a34a', '#d97706', '#ea580c'];
+    const typePalette = ['#4f46e5', '#7c3aed', '#10b981', '#f59e0b', '#f97316'];
     if (typeEl && typeSlices.length) {
         pieOptions(
             typeEl,

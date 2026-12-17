@@ -3,142 +3,151 @@
 @section('title', 'Users')
 
 @section('content')
-<div class="row">
-    <div class="col-lg-12">
-        <div class="d-flex justify-content-between align-items-start mb-4">
-            <div>
-                <h1>Users</h1>
-                <p class="text-muted mb-0">Manage team members</p>
+    {{-- Page Header --}}
+    <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
+        <div>
+            <div class="flex items-center gap-2.5">
+                <h1 class="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 m-0">Users</h1>
+                <span class="hl-badge hl-badge-zinc tabular-nums">{{ $users->count() }}</span>
             </div>
-            <a href="{{ route('users.create') }}" class="btn btn-primary">Create User</a>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1 mb-0">Manage team members, roles, and access</p>
         </div>
-
-        {{-- Filter Form --}}
-        <div class="card mb-4">
-            <div class="card-body py-2">
-                <form method="GET" action="{{ route('users.index') }}" class="d-flex align-items-center gap-3 flex-wrap">
-                    <div class="d-flex align-items-center gap-2">
-                        <label for="search" class="form-label mb-0 text-nowrap">Search</label>
-                        <input
-                            type="text"
-                            class="form-control form-control-sm"
-                            id="search"
-                            name="search"
-                            value="{{ request('search') }}"
-                            placeholder="Name, nickname, NetID, or email">
-                    </div>
-                    <div class="d-flex align-items-center gap-2">
-                        <label for="role" class="form-label mb-0 text-nowrap">Role</label>
-                        <select class="form-select form-select-sm" id="role" name="role" onchange="this.form.submit()">
-                            <option value="">All</option>
-                            <option value="admin" {{ request('role') === 'admin' ? 'selected' : '' }}>Admin</option>
-                            <option value="team" {{ request('role') === 'team' ? 'selected' : '' }}>Team</option>
-                            <option value="client" {{ request('role') === 'client' ? 'selected' : '' }}>Client</option>
-                        </select>
-                    </div>
-                    <div class="d-flex align-items-center gap-2">
-                        <label for="status" class="form-label mb-0 text-nowrap">Status</label>
-                        <select class="form-select form-select-sm" id="status" name="status" onchange="this.form.submit()">
-                            <option value="">All</option>
-                            <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Active</option>
-                            <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>Inactive</option>
-                        </select>
-                    </div>
-                    <button type="submit" class="btn btn-sm btn-outline-secondary">Apply</button>
-                    <a href="{{ route('users.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
-                </form>
-            </div>
-        </div>
-
-        <div class="card">
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Name</th>
-                                <th>NetID</th>
-                                <th>Email</th>
-                                <th>Role</th>
-                                <th>Status</th>
-                                <th>Last Activity</th>
-                                <th>Joined</th>
-                                <th class="text-end">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($users as $user)
-                                <tr>
-                                    <td class="fw-medium">
-                                        <a href="{{ route('users.show', $user) }}" class="text-decoration-none">
-                                            {{ $user->name }}
-                                        </a>
-                                        @if(!empty($user->nicknames))
-                                            <div class="small text-muted fw-normal">{{ $user->nicknamesAsString() }}</div>
-                                        @endif
-                                    </td>
-                                    <td class="font-monospace">{{ $user->netid }}</td>
-                                    <td>{{ $user->email }}</td>
-                                    <td>
-                                        <span class="badge 
-                                            @if($user->isAdmin()) bg-danger
-                                            @elseif($user->isClient()) bg-info
-                                            @else bg-secondary
-                                            @endif">
-                                            {{ ucfirst($user->role) }}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        @if($user->isActive())
-                                            <span class="badge bg-success">Active</span>
-                                        @else
-                                            <span class="badge bg-warning">Inactive</span>
-                                        @endif
-                                    </td>
-                                    <td>
-                                        @if($user->most_recent_activity)
-                                            <span class="text-muted" title="{{ $user->most_recent_activity->format('M j, Y g:i A') }}">
-                                                {{ $user->most_recent_activity->diffForHumans() }}
-                                            </span>
-                                        @else
-                                            <span class="text-muted fst-italic">Never</span>
-                                        @endif
-                                    </td>
-                                    <td>
-                                        <span class="text-muted">
-                                            {{ $user->created_at->format('M j, Y') }}
-                                        </span>
-                                    </td>
-                                    <td class="text-end">
-                                        <div class="d-flex gap-2 justify-content-end">
-                                            <a href="{{ route('users.edit', $user) }}" class="btn btn-sm btn-outline-secondary">
-                                                Edit
-                                            </a>
-                                            @if($user->id !== auth()->id())
-                                                <form action="{{ route('users.destroy', $user) }}" method="POST" class="d-inline" 
-                                                      onsubmit="return confirm('Are you sure you want to delete {{ $user->name }} ({{ $user->netid }})? This action cannot be undone and will remove all task assignments.')">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger">
-                                                        Delete
-                                                    </button>
-                                                </form>
-                                            @endif
-                                        </div>
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="8" class="text-center text-muted py-4">
-                                        No users found.
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
+        <a href="{{ route('users.create') }}" class="hl-btn hl-btn-primary hl-btn-sm">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M8 3v10M3 8h10"/>
+            </svg>
+            Create User
+        </a>
     </div>
-</div>
+
+    {{-- Filter Bar --}}
+    <div class="hl-card px-3.5 py-2.5 mb-5">
+        <form method="GET" action="{{ route('users.index') }}" class="flex flex-wrap items-center gap-2.5">
+            <div class="flex items-center gap-2 flex-1 min-w-[220px] max-w-sm">
+                <label for="search" class="text-xs font-medium text-zinc-500 dark:text-zinc-400 whitespace-nowrap m-0">Search</label>
+                <input
+                    type="text"
+                    class="hl-input !py-1.5 !text-[13px]"
+                    id="search"
+                    name="search"
+                    value="{{ request('search') }}"
+                    placeholder="Name, nickname, NetID, or email">
+            </div>
+
+            <div class="flex items-center gap-1.5">
+                <label for="role" class="text-xs font-medium text-zinc-500 dark:text-zinc-400 whitespace-nowrap m-0">Role</label>
+                <select class="hl-select !w-auto !py-1.5 !text-[13px]" id="role" name="role" onchange="this.form.submit()">
+                    <option value="">All</option>
+                    <option value="admin" {{ request('role') === 'admin' ? 'selected' : '' }}>Admin</option>
+                    <option value="team" {{ request('role') === 'team' ? 'selected' : '' }}>Team</option>
+                    <option value="client" {{ request('role') === 'client' ? 'selected' : '' }}>Client</option>
+                </select>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+                <label for="status" class="text-xs font-medium text-zinc-500 dark:text-zinc-400 whitespace-nowrap m-0">Status</label>
+                <select class="hl-select !w-auto !py-1.5 !text-[13px]" id="status" name="status" onchange="this.form.submit()">
+                    <option value="">All</option>
+                    <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Active</option>
+                    <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>Inactive</option>
+                </select>
+            </div>
+
+            <div class="flex items-center gap-1.5 ml-auto">
+                <button type="submit" class="hl-btn hl-btn-secondary hl-btn-sm">Apply</button>
+                <a href="{{ route('users.index') }}" class="hl-btn hl-btn-ghost hl-btn-sm">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    {{-- Users Table --}}
+    <div class="hl-table-wrap">
+        <table class="hl-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>NetID</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Last Activity</th>
+                    <th>Joined</th>
+                    <th class="text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($users as $user)
+                    <tr>
+                        <td>
+                            <a href="{{ route('users.show', $user) }}" class="font-medium text-zinc-900 dark:text-zinc-100 hover:text-indigo-600 dark:hover:text-indigo-400 no-underline">
+                                {{ $user->name }}
+                            </a>
+                            @if(!empty($user->nicknames))
+                                <div class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{{ $user->nicknamesAsString() }}</div>
+                            @endif
+                        </td>
+                        <td>
+                            @if($user->netid)
+                                <span class="font-mono text-xs text-zinc-600 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 rounded">{{ $user->netid }}</span>
+                            @else
+                                <span class="text-zinc-400 dark:text-zinc-600">—</span>
+                            @endif
+                        </td>
+                        <td class="text-zinc-600 dark:text-zinc-300">{{ $user->email }}</td>
+                        <td>
+                            <span class="hl-badge
+                                @if($user->isAdmin()) hl-badge-red
+                                @elseif($user->isClient()) hl-badge-indigo
+                                @else hl-badge-zinc
+                                @endif">
+                                {{ ucfirst($user->role) }}
+                            </span>
+                        </td>
+                        <td>
+                            @if($user->isActive())
+                                <span class="hl-badge hl-badge-emerald">Active</span>
+                            @else
+                                <span class="hl-badge hl-badge-amber">Inactive</span>
+                            @endif
+                        </td>
+                        <td>
+                            @if($user->most_recent_activity)
+                                <span class="text-zinc-500 dark:text-zinc-400 text-[13px]" title="{{ $user->most_recent_activity->format('M j, Y g:i A') }}">
+                                    {{ $user->most_recent_activity->diffForHumans() }}
+                                </span>
+                            @else
+                                <span class="text-zinc-400 dark:text-zinc-500 italic text-[13px]">Never</span>
+                            @endif
+                        </td>
+                        <td class="text-zinc-500 dark:text-zinc-400 text-[13px] tabular-nums whitespace-nowrap">
+                            {{ $user->created_at->format('M j, Y') }}
+                        </td>
+                        <td class="text-right">
+                            <div class="inline-flex items-center justify-end gap-1.5">
+                                <a href="{{ route('users.edit', $user) }}" class="hl-btn hl-btn-secondary hl-btn-sm">
+                                    Edit
+                                </a>
+                                @if($user->id !== auth()->id())
+                                    <form action="{{ route('users.destroy', $user) }}" method="POST" class="inline"
+                                          onsubmit="return confirm('Are you sure you want to delete {{ $user->name }} ({{ $user->netid }})? This action cannot be undone and will remove all task assignments.')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="hl-btn hl-btn-ghost hl-btn-sm !text-red-600 dark:!text-red-400 hover:!bg-red-50 dark:hover:!bg-red-950/40">
+                                            Delete
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="8" class="text-center text-zinc-500 dark:text-zinc-400 py-10">
+                            No users found.
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 @endsection

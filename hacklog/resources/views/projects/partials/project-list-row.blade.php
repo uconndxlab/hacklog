@@ -1,49 +1,47 @@
-{{-- Compact project list row with star toggle --}}
-<div class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-2 px-3" style="border-left: none; border-right: none;">
+{{-- Compact project list row with star toggle (keeps .list-group-item hook for global FAB selector) --}}
+<div class="list-group-item !flex items-center gap-3 !px-3.5 !py-2.5 !bg-transparent !border-0 !border-b !border-zinc-100 dark:!border-zinc-800/80 last:!border-b-0 hover:!bg-zinc-50 dark:hover:!bg-zinc-800/50 transition-colors">
     {{-- Star toggle --}}
-    <form method="POST" action="{{ route('projects.favorites.toggle', $project) }}" class="d-inline m-0 p-0 lh-1">
+    <form method="POST" action="{{ route('projects.favorites.toggle', $project) }}" class="inline-flex items-center m-0 p-0 shrink-0">
         @csrf
         <button
             type="button"
-            class="btn btn-link p-0 border-0 lh-1"
-            style="font-size: 1.15rem; width: 1.4rem; color: {{ $isFavorited ? '#f5a623' : '#ccc' }}; text-decoration: none;"
+            class="inline-flex items-center justify-center w-6 h-6 border-0 bg-transparent p-0 text-base leading-none cursor-pointer transition-colors {{ $isFavorited ? 'text-amber-500 hover:text-amber-600' : 'text-zinc-300 dark:text-zinc-600 hover:text-amber-500' }}"
             hx-post="{{ route('projects.favorites.toggle', $project) }}"
             hx-target="#projects-list"
             hx-swap="innerHTML"
             hx-include="[name='search'], [name='sort'], [name='scope'], [name='status'], [name='time'], [name='owner'], [name='tag']"
             title="{{ $isFavorited ? 'Remove from favorites' : 'Add to favorites' }}"
-            onmouseover="this.style.color='#f5a623'"
-            onmouseout="this.style.color='{{ $isFavorited ? '#f5a623' : '#ccc' }}'">
+            aria-label="{{ $isFavorited ? 'Remove from favorites' : 'Add to favorites' }}">
             ★
         </button>
     </form>
 
     {{-- Name --}}
     <a href="{{ route('projects.board', $project) }}"
-       class="flex-grow-1 fw-medium text-decoration-none text-reset"
-       style="min-width: 0;">
+       class="flex-1 min-w-0 text-sm font-medium text-zinc-900 dark:text-zinc-100 hover:text-indigo-600 dark:hover:text-indigo-400 no-underline truncate">
         {{ $project->name }}
     </a>
 
     {{-- Status badge --}}
-    <span class="badge rounded-pill fw-normal d-none d-sm-inline"
-          style="font-size: 0.7rem; background-color: {{ $projectStatusColors[$project->status] ?? '#6c757d' }}; color: {{ $projectStatusTextColors[$project->status] ?? '#fff' }};">
-        {{ $projectStatusLabels[$project->status] ?? ucfirst(str_replace('_', ' ', $project->status)) }}
+    <span class="hidden sm:inline-flex hl-status-pill hl-status-pill-sm shrink-0"
+          style="--status-color: {{ $projectStatusColors[$project->status] ?? '#71717a' }};">
+        <span class="hl-status-pill-dot" aria-hidden="true"></span>
+        <span>{{ $projectStatusLabels[$project->status] ?? ucfirst(str_replace('_', ' ', $project->status)) }}</span>
     </span>
 
     @if($project->tags->isNotEmpty())
-        <div class="d-none d-md-flex align-items-center gap-1">
+        <div class="hidden md:flex items-center gap-1 shrink-0">
             @foreach($project->tags->take(3) as $tag)
-                <span class="badge rounded-pill text-bg-light border" style="font-size: 0.65rem;">
+                <span class="hl-badge hl-badge-zinc !text-[11px] !py-0">
                     {{ $tag->name }}
                 </span>
             @endforeach
             @if($project->tags->count() > 3)
-                <span class="text-muted" style="font-size: 0.7rem;">+{{ $project->tags->count() - 3 }}</span>
+                <span class="text-[11px] text-zinc-400 dark:text-zinc-500 tabular-nums">+{{ $project->tags->count() - 3 }}</span>
             @endif
         </div>
     @endif
 
     {{-- Arrow --}}
-    <span class="text-muted" style="font-size: 0.8rem; opacity: 0.4;">›</span>
+    <span class="text-zinc-300 dark:text-zinc-600 text-sm leading-none shrink-0" aria-hidden="true">›</span>
 </div>

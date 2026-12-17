@@ -4,10 +4,69 @@ namespace App\Http\Controllers;
 
 use App\Models\Project;
 use App\Models\Task;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class DashboardController extends Controller
 {
+    public const TABS_TEAM = ['activity', 'assigned', 'overdue', 'feedback', 'unassigned'];
+
+    public const TABS_CLIENT = ['activity', 'feedback', 'overdue', 'assigned'];
+
+    /**
+     * Allowed dashboard tab keys for the given user.
+     *
+     * @return list<string>
+     */
+    public static function allowedTabsFor(User $user): array
+    {
+        return $user->isClient() ? self::TABS_CLIENT : self::TABS_TEAM;
+    }
+
+    /**
+     * Resolve the active dashboard tab from query param, saved user preference, or default.
+     */
+    protected function resolvedActiveTab(Request $request, User $user): string
+    {
+        $allowedTabs = self::allowedTabsFor($user);
+
+        $requested = $request->query('tab');
+        if (is_string($requested) && in_array($requested, $allowedTabs, true)) {
+            return $requested;
+        }
+
+        $saved = $user->dashboard_tab;
+        if (is_string($saved) && in_array($saved, $allowedTabs, true)) {
+            return $saved;
+        }
+
+        return $allowedTabs[0];
+    }
+
+    /**
+     * Persist the user's preferred default dashboard tab.
+     */
+    public function savePreference(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $allowedTabs = self::allowedTabsFor($user);
+
+        $validated = $request->validate([
+            'tab' => ['required', 'string', Rule::in($allowedTabs)],
+        ]);
+
+        if ($user->dashboard_tab !== $validated['tab']) {
+            $user->forceFill(['dashboard_tab' => $validated['tab']])->saveQuietly();
+        }
+
+        return response()->json([
+            'ok' => true,
+            'tab' => $validated['tab'],
+        ]);
+    }
+
     /**
      * Show the user dashboard.
      */
@@ -227,31 +286,36 @@ class DashboardController extends Controller
                 ->take(15);
         }
 
-        // Unassigned tasks from active projects with shared staffing model
+        // Unassigned tasks from active projects with shared staffing model (team/admin only)
         // Prioritize high-priority tasks first
-        $unassignedTasks = Task::whereDoesntHave('users')
-            ->where('status', '!=', 'completed')
-            ->whereHas('phase', function($query) use ($activeViewStatuses) {
-                $query->whereHas('project', function($projectQuery) use ($activeViewStatuses) {
-                    $projectQuery->whereIn('status', $activeViewStatuses)
-                                 ->where('staffing_model', 'shared');
-                });
-            })
-            ->with(['phase.project', 'column'])
-            ->orderByRaw("CASE WHEN priority = 'high' THEN 1 WHEN priority = 'medium' THEN 2 WHEN priority = 'low' THEN 3 ELSE 4 END")
-            ->orderBy('created_at', 'desc')
-            ->limit(10)
-            ->get();
+        $unassignedTasks = $user->isClient()
+            ? collect()
+            : Task::whereDoesntHave('users')
+                ->where('status', '!=', 'completed')
+                ->whereHas('phase', function($query) use ($activeViewStatuses) {
+                    $query->whereHas('project', function($projectQuery) use ($activeViewStatuses) {
+                        $projectQuery->whereIn('status', $activeViewStatuses)
+                                     ->where('staffing_model', 'shared');
+                    });
+                })
+                ->with(['phase.project', 'column'])
+                ->orderByRaw("CASE WHEN priority = 'high' THEN 1 WHEN priority = 'medium' THEN 2 WHEN priority = 'low' THEN 3 ELSE 4 END")
+                ->orderBy('created_at', 'desc')
+                ->limit(10)
+                ->get();
+
+        $activeTab = $this->resolvedActiveTab($request, $user);
 
         return view('dashboard', compact(
             'overdueTasks',
-            'dueThisWeek', 
-            'dueNext', 
+            'dueThisWeek',
+            'dueNext',
             'noDueDate',
             'awaitingFeedbackTasks',
             'recentActivities',
             'unassignedTasks',
-            'activeProjects'
+            'activeProjects',
+            'activeTab'
         ));
     }
 }

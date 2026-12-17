@@ -28,10 +28,6 @@
     // Determine current phase from request or task
     $currentPhaseId = old('phase_id', $isEdit ? $task->phase_id : request()->query('phase'));
 
-    // Default to no phase for new tasks (removed automatic phase selection)
-    // Previously: would default to first active phase or first available phase
-    // Now: defaults to null (no phase) unless explicitly specified
-
     // Get current phase for date display
     $currentPhase = $phases->firstWhere('id', $currentPhaseId);
 
@@ -60,7 +56,7 @@
     hx-swap="{{ $htmxSwap }}"
     @if($htmxSuccess) hx-on:htmx:after-request="{{ $htmxSuccess }}" @endif
     id="taskForm"
-    style="display: flex; flex-direction: column; height: 100%;">
+    class="flex flex-col flex-1 min-h-0 overflow-hidden">
     @csrf
     @if($isEdit)
         @method('PUT')
@@ -81,7 +77,7 @@
     @endif
 
     {{-- Header placeholders (out-of-band swaps) --}}
-    <h5 id="taskModalLabel" class="modal-title mb-0" hx-swap-oob="true">
+    <h5 id="taskModalLabel" class="modal-title text-base font-semibold text-zinc-900 dark:text-zinc-100 m-0" hx-swap-oob="true">
         @if($isEdit)
             {{ Str::length($task->title) > 25
                 ? Str::substr($task->title, 0, 22) . '...'
@@ -93,20 +89,20 @@
 
     <div id="taskModalIdentifier" hx-swap-oob="true" style="{{ $isEdit ? '' : 'display: none;' }}">
         @if($isEdit)
-            <small class="text-muted">#{{ $task->id }}</small>
+            <span class="font-mono text-xs text-zinc-400 dark:text-zinc-500">#{{ $task->id }}</span>
         @endif
     </div>
 
     <div id="taskModalProject" hx-swap-oob="true" style="{{ $isGlobalModal ? '' : 'display: none;' }}">
         @if($isGlobalModal)
-            <small class="text-muted">Project: <strong>{{ $project->name }}</strong></small>
+            <span class="text-xs text-zinc-500 dark:text-zinc-400">Project: <strong class="font-medium text-zinc-700 dark:text-zinc-200">{{ $project->name }}</strong></span>
         @endif
     </div>
 
     <div id="taskModalActions" hx-swap-oob="true" style="{{ $isEdit ? '' : 'display: none;' }}">
         @if($isEdit)
             <div class="dropdown">
-                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" id="taskActionsDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                <button class="hl-btn hl-btn-secondary hl-btn-sm dropdown-toggle" type="button" id="taskActionsDropdown" data-bs-toggle="dropdown" aria-expanded="false">
                     Actions
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="taskActionsDropdown">
@@ -119,7 +115,7 @@
                     <li><hr class="dropdown-divider"></li>
                     <li>
                         <button type="button"
-                                class="dropdown-item text-danger"
+                                class="dropdown-item !text-red-600 dark:!text-red-400"
                                 onclick="if(confirm('Are you sure you want to delete this task? This action cannot be undone.')) {
                                     htmx.ajax('DELETE', '{{ route('projects.board.tasks.destroy', [$project, $task]) }}', {
                                         target: '#board-column-{{ $task->column_id }}-tasks',
@@ -135,9 +131,9 @@
         @endif
     </div>
 
-    {{-- Tabs - sticky at top --}}
+    {{-- Tabs - pinned flush to top --}}
     @if($isEdit)
-    <div class="border-bottom px-3 task-form-tabs-bg overflow-x-auto" style="position: sticky; top: 0; z-index: 10; flex-shrink: 0;">
+    <div class="shrink-0 bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 px-5 pt-2 overflow-x-auto">
         <ul class="nav nav-tabs flex-nowrap" id="taskModalTabs" role="tablist">
             <li class="nav-item" role="presentation">
                 <button class="nav-link {{ ($activeTab ?? 'details') === 'details' ? 'active' : '' }}"
@@ -179,304 +175,299 @@
     </div>
     @endif
 
-    {{-- Scrollable body --}}
-    <div style="flex: 1; min-height: 0; overflow-y: auto;">
+    {{-- Scrollable middle body --}}
+    <div class="flex-1 min-h-0 overflow-y-auto px-5 py-4">
         @if($isEdit)
-        <div class="tab-content" id="taskModalTabContent" style="height: 100%;">
+        <div class="tab-content" id="taskModalTabContent">
             {{-- Details Tab --}}
             <div class="tab-pane fade {{ ($activeTab ?? 'details') === 'details' ? 'show active' : '' }}"
                  id="details"
                  role="tabpanel"
-                 aria-labelledby="details-tab"
-                 style="padding: 1rem 1.5rem; height: 100%; overflow-y: auto;">
+                 aria-labelledby="details-tab">
         @else
-        <div style="padding: 1rem 1.5rem; height: 100%; overflow-y: auto;">
+        <div>
         @endif
 
-        {{-- Phase selector --}}
-        <div class="mb-3">
-            <label for="phase_id" class="form-label fw-semibold">Phase <span class="text-muted fw-normal">(optional)</span></label>
-            <select
-                class="form-select @error('phase_id') is-invalid @enderror"
-                id="phase_id"
-                name="phase_id">
-                <option value="">None</option>
-                @foreach($phases as $phase)
-                    <option value="{{ $phase->id }}"
-                        data-start="{{ $phase->start_date?->format('M j, Y') }}"
-                        data-end="{{ $phase->end_date?->format('M j, Y') }}"
-                        data-start-value="{{ $phase->start_date?->format('Y-m-d') }}"
-                        data-end-value="{{ $phase->end_date?->format('Y-m-d') }}"
-                        {{ $currentPhaseId == $phase->id ? 'selected' : '' }}>
-                        {{ $phase->name }}
-                        @if($phase->status === 'active') • Active @endif
-                    </option>
-                @endforeach
-            </select>
-            @if($currentPhase && ($currentPhase->start_date || $currentPhase->end_date))
-                <div class="text-muted small mt-1" id="phaseDateRange">
-                    @if($currentPhase->start_date && $currentPhase->end_date)
-                        {{ $currentPhase->start_date->format('M j') }} – {{ $currentPhase->end_date->format('M j, Y') }}
-                    @elseif($currentPhase->start_date)
-                        Starts {{ $currentPhase->start_date->format('M j, Y') }}
-                    @elseif($currentPhase->end_date)
-                        Due {{ $currentPhase->end_date->format('M j, Y') }}
-                    @endif
-                </div>
-            @endif
-            @error('phase_id')
-                <div class="invalid-feedback">{{ $message }}</div>
-            @enderror
-        </div>
-
-        {{-- Task title --}}
-        <div class="mb-3">
-            <label for="title" class="form-label fw-semibold">Title</label>
-            <input
-                type="text"
-                class="form-control @error('title') is-invalid @enderror"
-                id="title"
-                name="title"
-                value="{{ old('title', $isEdit ? $task->title : '') }}"
-                placeholder="e.g., Update user profile endpoint"
-                required>
-            @error('title')
-                <div class="invalid-feedback">{{ $message }}</div>
-            @enderror
-        </div>
-
-        {{-- Priority and Weight --}}
-        <div class="row mb-3">
-            <div class="col-6">
-                <label for="priority" class="form-label">Priority <span class="text-muted fw-normal">(optional)</span></label>
-                <select class="form-select form-select-sm @error('priority') is-invalid @enderror" id="priority" name="priority">
-                    <option value="">— none</option>
-                    <option value="high"   {{ old('priority', $isEdit ? $task->priority : '') === 'high'   ? 'selected' : '' }}>↑ High</option>
-                    <option value="medium" {{ old('priority', $isEdit ? $task->priority : '') === 'medium' ? 'selected' : '' }}>~ Medium</option>
-                    <option value="low"    {{ old('priority', $isEdit ? $task->priority : '') === 'low'    ? 'selected' : '' }}>↓ Low</option>
-                </select>
-                @error('priority') <div class="invalid-feedback">{{ $message }}</div> @enderror
-            </div>
-            <div class="col-6">
-                <label for="weight" class="form-label">Weight <span class="text-muted fw-normal">(optional)</span></label>
-                <select class="form-select form-select-sm @error('weight') is-invalid @enderror" id="weight" name="weight">
-                    <option value="">— none</option>
-                    <option value="xs" {{ old('weight', $isEdit ? $task->weight : '') === 'xs' ? 'selected' : '' }}>XS – trivial</option>
-                    <option value="s"  {{ old('weight', $isEdit ? $task->weight : '') === 's'  ? 'selected' : '' }}>S – small</option>
-                    <option value="m"  {{ old('weight', $isEdit ? $task->weight : '') === 'm'  ? 'selected' : '' }}>M – medium</option>
-                    <option value="l"  {{ old('weight', $isEdit ? $task->weight : '') === 'l'  ? 'selected' : '' }}>L – large</option>
-                    <option value="xl" {{ old('weight', $isEdit ? $task->weight : '') === 'xl' ? 'selected' : '' }}>XL – heavy</option>
-                </select>
-                @error('weight') <div class="invalid-feedback">{{ $message }}</div> @enderror
-            </div>
-        </div>
-
-        {{-- Description --}}
-        <div class="mb-3">
-            <label for="{{ $descriptionInputId }}" class="form-label">Description</label>
-            <input
-                id="{{ $descriptionInputId }}"
-                type="hidden"
-                name="description"
-                value="{{ old('description', $isEdit ? $task->description : '') }}">
-            <trix-editor
-                input="{{ $descriptionInputId }}"
-                class="@error('description') is-invalid @enderror"
-                style="min-height: 120px;"></trix-editor>
-            @error('description')
-                <div class="invalid-feedback d-block">{{ $message }}</div>
-            @enderror
-        </div>
-
-        <div class="mb-3">
-            @include('partials.task-color-picker', [
-                'colorValue' => $isEdit ? ($task->color ?? '') : '',
-                'pickerId' => 'board-task-color',
-            ])
-        </div>
-
-        {{-- Dates in columnar layout --}}
-        <div class="row mb-3">
-            @if(!Auth::user()->isClient())
-            <div class="col-md-6">
-                <label for="start_date" class="form-label">Start Date</label>
-                <input
-                    type="date"
-                    class="form-control @error('start_date') is-invalid @enderror"
-                    id="start_date"
-                    name="start_date"
-                    value="{{ old('start_date', $isEdit && $task->start_date ? $task->start_date->format('Y-m-d') : ($currentPhase?->start_date?->format('Y-m-d') ?? '')) }}">
-                @error('start_date')
-                    <div class="invalid-feedback">{{ $message }}</div>
-                @enderror
-            </div>
-            @endif
-
-            <div class="col-md-6">
-                <label for="due_date" class="form-label">Due Date</label>
-                <input
-                    type="date"
-                    class="form-control @error('due_date') is-invalid @enderror"
-                    id="due_date"
-                    name="due_date"
-                    value="{{ old('due_date', $isEdit && $task->due_date ? $task->due_date->format('Y-m-d') : ($currentPhase?->end_date?->format('Y-m-d') ?? '')) }}">
-                @error('due_date')
-                    <div class="invalid-feedback">{{ $message }}</div>
-                @enderror
-            </div>
-        </div>
-
-        @if(!$isEdit || (!$task->start_date && !$task->due_date))
-            <div class="text-muted small mb-3" style="margin-top: -0.75rem;">
-                If no dates are set, this task will inherit the phase's date range.
-            </div>
-        @endif
-
-        {{-- Status and Column --}}
-        <div class="row mb-3">
-            <div class="col-md-6">
-                <label for="status" class="form-label">Status</label>
+        <div class="space-y-4">
+            {{-- Phase selector --}}
+            <div>
+                <label for="phase_id" class="hl-label">Phase <span class="text-zinc-400 dark:text-zinc-500 font-normal">(optional)</span></label>
                 <select
-                    class="form-select @error('status') is-invalid @enderror"
-                    id="status"
-                    name="status"
-                    required>
-                    <option value="planned" {{ old('status', $isEdit ? $task->status : $defaultStatus) === 'planned' ? 'selected' : '' }}>Planned</option>
-                    <option value="active" {{ old('status', $isEdit ? $task->status : $defaultStatus) === 'active' ? 'selected' : '' }}>Active</option>
-                    <option value="awaiting_feedback" {{ old('status', $isEdit ? $task->status : $defaultStatus) === 'awaiting_feedback' ? 'selected' : '' }}>Awaiting Feedback</option>
-                    <option value="completed" {{ old('status', $isEdit ? $task->status : $defaultStatus) === 'completed' ? 'selected' : '' }}>Completed</option>
+                    class="hl-select @error('phase_id') !border-red-500 @enderror"
+                    id="phase_id"
+                    name="phase_id">
+                    <option value="">None</option>
+                    @foreach($phases as $phase)
+                        <option value="{{ $phase->id }}"
+                            data-start="{{ $phase->start_date?->format('M j, Y') }}"
+                            data-end="{{ $phase->end_date?->format('M j, Y') }}"
+                            data-start-value="{{ $phase->start_date?->format('Y-m-d') }}"
+                            data-end-value="{{ $phase->end_date?->format('Y-m-d') }}"
+                            {{ $currentPhaseId == $phase->id ? 'selected' : '' }}>
+                            {{ $phase->name }}
+                            @if($phase->status === 'active') • Active @endif
+                        </option>
+                    @endforeach
                 </select>
-                @error('status')
-                    <div class="invalid-feedback">{{ $message }}</div>
+                @if($currentPhase && ($currentPhase->start_date || $currentPhase->end_date))
+                    <div class="text-xs text-zinc-500 dark:text-zinc-400 mt-1 tabular-nums" id="phaseDateRange">
+                        @if($currentPhase->start_date && $currentPhase->end_date)
+                            {{ $currentPhase->start_date->format('M j') }} – {{ $currentPhase->end_date->format('M j, Y') }}
+                        @elseif($currentPhase->start_date)
+                            Starts {{ $currentPhase->start_date->format('M j, Y') }}
+                        @elseif($currentPhase->end_date)
+                            Due {{ $currentPhase->end_date->format('M j, Y') }}
+                        @endif
+                    </div>
+                @endif
+                @error('phase_id')
+                    <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
                 @enderror
             </div>
 
-            @if($isEdit)
-                <div class="col-md-6">
-                    <label for="column_id_select" class="form-label">Column</label>
-                    <select
-                        class="form-select @error('column_id') is-invalid @enderror"
-                        id="column_id_select"
-                        name="column_id"
-                        required>
-                        @foreach($columns as $col)
-                            <option value="{{ $col->id }}" {{ $task->column_id == $col->id ? 'selected' : '' }}>
-                                {{ $col->name }}
-                            </option>
-                        @endforeach
+            {{-- Task title --}}
+            <div>
+                <label for="title" class="hl-label">Title</label>
+                <input
+                    type="text"
+                    class="hl-input @error('title') !border-red-500 @enderror"
+                    id="title"
+                    name="title"
+                    value="{{ old('title', $isEdit ? $task->title : '') }}"
+                    placeholder="e.g., Update user profile endpoint"
+                    required>
+                @error('title')
+                    <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
+                @enderror
+            </div>
+
+            {{-- Priority and Weight --}}
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label for="priority" class="hl-label">Priority <span class="text-zinc-400 dark:text-zinc-500 font-normal">(optional)</span></label>
+                    <select class="hl-select !py-1.5 !text-[13px] @error('priority') !border-red-500 @enderror" id="priority" name="priority">
+                        <option value="">— none</option>
+                        <option value="high"   {{ old('priority', $isEdit ? $task->priority : '') === 'high'   ? 'selected' : '' }}>↑ High</option>
+                        <option value="medium" {{ old('priority', $isEdit ? $task->priority : '') === 'medium' ? 'selected' : '' }}>~ Medium</option>
+                        <option value="low"    {{ old('priority', $isEdit ? $task->priority : '') === 'low'    ? 'selected' : '' }}>↓ Low</option>
                     </select>
-                    @error('column_id')
-                        <div class="invalid-feedback">{{ $message }}</div>
+                    @error('priority') <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label for="weight" class="hl-label">Weight <span class="text-zinc-400 dark:text-zinc-500 font-normal">(optional)</span></label>
+                    <select class="hl-select !py-1.5 !text-[13px] @error('weight') !border-red-500 @enderror" id="weight" name="weight">
+                        <option value="">— none</option>
+                        <option value="xs" {{ old('weight', $isEdit ? $task->weight : '') === 'xs' ? 'selected' : '' }}>XS – trivial</option>
+                        <option value="s"  {{ old('weight', $isEdit ? $task->weight : '') === 's'  ? 'selected' : '' }}>S – small</option>
+                        <option value="m"  {{ old('weight', $isEdit ? $task->weight : '') === 'm'  ? 'selected' : '' }}>M – medium</option>
+                        <option value="l"  {{ old('weight', $isEdit ? $task->weight : '') === 'l'  ? 'selected' : '' }}>L – large</option>
+                        <option value="xl" {{ old('weight', $isEdit ? $task->weight : '') === 'xl' ? 'selected' : '' }}>XL – heavy</option>
+                    </select>
+                    @error('weight') <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p> @enderror
+                </div>
+            </div>
+
+            {{-- Description --}}
+            <div>
+                <label for="{{ $descriptionInputId }}" class="hl-label">Description</label>
+                <input
+                    id="{{ $descriptionInputId }}"
+                    type="hidden"
+                    name="description"
+                    value="{{ old('description', $isEdit ? $task->description : '') }}">
+                <trix-editor
+                    input="{{ $descriptionInputId }}"
+                    class="@error('description') is-invalid @enderror"
+                    style="min-height: 120px;"></trix-editor>
+                @error('description')
+                    <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
+                @enderror
+            </div>
+
+            {{-- Color picker --}}
+            <div>
+                @include('partials.task-color-picker', [
+                    'colorValue' => $isEdit ? ($task->color ?? '') : '',
+                    'pickerId' => 'board-task-color',
+                ])
+            </div>
+
+            {{-- Dates --}}
+            <div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    @if(!Auth::user()->isClient())
+                    <div>
+                        <label for="start_date" class="hl-label">Start Date</label>
+                        <input
+                            type="date"
+                            class="hl-input @error('start_date') !border-red-500 @enderror"
+                            id="start_date"
+                            name="start_date"
+                            value="{{ old('start_date', $isEdit && $task->start_date ? $task->start_date->format('Y-m-d') : ($currentPhase?->start_date?->format('Y-m-d') ?? '')) }}">
+                        @error('start_date')
+                            <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    @endif
+
+                    <div>
+                        <label for="due_date" class="hl-label">Due Date</label>
+                        <input
+                            type="date"
+                            class="hl-input @error('due_date') !border-red-500 @enderror"
+                            id="due_date"
+                            name="due_date"
+                            value="{{ old('due_date', $isEdit && $task->due_date ? $task->due_date->format('Y-m-d') : ($currentPhase?->end_date?->format('Y-m-d') ?? '')) }}">
+                        @error('due_date')
+                            <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                @if(!$isEdit || (!$task->start_date && !$task->due_date))
+                    <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1.5 mb-0">
+                        If no dates are set, this task will inherit the phase's date range.
+                    </p>
+                @endif
+            </div>
+
+            {{-- Status and Column --}}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                    <label for="status" class="hl-label">Status</label>
+                    <select
+                        class="hl-select @error('status') !border-red-500 @enderror"
+                        id="status"
+                        name="status"
+                        required>
+                        <option value="planned" {{ old('status', $isEdit ? $task->status : $defaultStatus) === 'planned' ? 'selected' : '' }}>Planned</option>
+                        <option value="active" {{ old('status', $isEdit ? $task->status : $defaultStatus) === 'active' ? 'selected' : '' }}>Active</option>
+                        <option value="awaiting_feedback" {{ old('status', $isEdit ? $task->status : $defaultStatus) === 'awaiting_feedback' ? 'selected' : '' }}>Awaiting Feedback</option>
+                        <option value="completed" {{ old('status', $isEdit ? $task->status : $defaultStatus) === 'completed' ? 'selected' : '' }}>Completed</option>
+                    </select>
+                    @error('status')
+                        <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
                     @enderror
                 </div>
+
+                @if($isEdit)
+                    <div>
+                        <label for="column_id_select" class="hl-label">Column</label>
+                        <select
+                            class="hl-select @error('column_id') !border-red-500 @enderror"
+                            id="column_id_select"
+                            name="column_id"
+                            required>
+                            @foreach($columns as $col)
+                                <option value="{{ $col->id }}" {{ $task->column_id == $col->id ? 'selected' : '' }}>
+                                    {{ $col->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('column_id')
+                            <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
+                        @enderror
+                    </div>
+                @endif
+            </div>
+
+            {{-- Assignment & Dependencies (hidden for clients) --}}
+            @if(!Auth::user()->isClient())
+            <div>
+                <label class="hl-label">Assign To</label>
+
+                {{-- Assigned users as pills --}}
+                @php
+                    $selectedUserIds = old('assignees', $isEdit ? $task->users->pluck('id')->toArray() : []);
+                    $selectedUsers = $users->whereIn('id', $selectedUserIds);
+                @endphp
+
+                @if($selectedUsers->isNotEmpty())
+                    <div class="mb-2 flex flex-wrap gap-1.5" id="assignedUserPills">
+                        @foreach($selectedUsers as $user)
+                            <span class="hl-badge hl-badge-zinc">
+                                {{ $user->name }}
+                            </span>
+                        @endforeach
+                    </div>
+                @endif
+
+                @include('partials.user-picker', [
+                    'users' => $users,
+                    'selectedUserIds' => $selectedUserIds,
+                    'inputName' => 'assignees[]'
+                ])
+                @if($users->contains('id', Auth::id()))
+                    <button type="button" class="hl-btn hl-btn-secondary hl-btn-sm mt-2"
+                        onclick="const cb = this.closest('form').querySelector('input[name^=assignees][value=\'{{ Auth::id() }}\']'); cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true }));">
+                        Assign to me
+                    </button>
+                @endif
+                @error('assignees')
+                    <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
+                @enderror
+            </div>
+
+            {{-- Dependencies --}}
+            <div>
+                <label class="hl-label">Prerequisites
+                @if(!empty($dependencyIds))
+                    ⚠️
+                @endif
+                </label>
+
+                @php
+                    $selectedDependencyIds = array_map(
+                        'intval',
+                        old('dependencies', $dependencyIds) ?? []
+                    );
+                @endphp
+
+                @include('partials.task-dependency-picker', [
+                    'tasks' => $dependencyTasks,
+                    'projects' => $dependencyProjects,
+                    'selectedTaskIds' => $selectedDependencyIds,
+                    'defaultProjectId' => $project->id,
+                    'inputName' => 'dependencies[]',
+                ])
+
+                @error('dependencies')
+                    <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
+                @enderror
+
+                @error('dependencies.*')
+                    <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
+                @enderror
+            </div>
             @endif
-        </div>
 
-        {{-- Assignment (hidden for clients) --}}
-        @if(!Auth::user()->isClient())
-        <div class="mb-3">
-            <label class="form-label">Assign To</label>
-
-            {{-- Assigned users as pills --}}
-            @php
-                $selectedUserIds = old('assignees', $isEdit ? $task->users->pluck('id')->toArray() : []);
-                $selectedUsers = $users->whereIn('id', $selectedUserIds);
-            @endphp
-
-            @if($selectedUsers->isNotEmpty())
-                <div class="mb-2 d-flex flex-wrap gap-1" id="assignedUserPills">
-                    @foreach($selectedUsers as $user)
-                        <span class="badge bg-light text-dark border" style="font-weight: 400;">
-                            {{ $user->name }}
-                        </span>
-                    @endforeach
-                </div>
-            @endif
-
-            @include('partials.user-picker', [
-                'users' => $users,
-                'selectedUserIds' => $selectedUserIds,
-                'inputName' => 'assignees[]'
-            ])
-            @if($users->contains('id', Auth::id()))
-                <button type="button" class="btn btn-sm btn-outline-primary mt-2"
-                    onclick="const cb = this.closest('form').querySelector('input[name^=assignees][value=\'{{ Auth::id() }}\']'); cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true }));">
-                    Assign to me
-                </button>
-            @endif
-            @error('assignees')
-                <div class="invalid-feedback d-block">{{ $message }}</div>
-            @enderror
-        </div>
-
-        {{-- Dependencies --}}
-        <div class="mb-3">
-            <label class="form-label">Prerequisites
-            @if(!empty($dependencyIds))
-                ⚠️
-            @endif
-            </label>
-
-            @php
-                $selectedDependencyIds = array_map(
-                    'intval',
-                    old('dependencies', $dependencyIds) ?? []
-                );
-            @endphp
-
-            @include('partials.task-dependency-picker', [
-                'tasks' => $dependencyTasks,
-                'projects' => $dependencyProjects,
-                'selectedTaskIds' => $selectedDependencyIds,
-                'defaultProjectId' => $project->id,
-                'inputName' => 'dependencies[]',
-            ])
-
-            @error('dependencies')
-                <div class="invalid-feedback d-block">
-                    {{ $message }}
-                </div>
-            @enderror
-
-            @error('dependencies.*')
-                <div class="invalid-feedback d-block">
-                    {{ $message }}
-                </div>
-            @enderror
-        </div>
-
-
-        @endif
-
-
-        {{-- Task Metadata (only for edit mode) --}}
-        @if($isEdit)
-            <div class="card bg-light border-0 mb-3">
-                <div class="card-body p-3">
-                    <h6 class="text-muted mb-2" style="font-size: 0.875rem;">Task Metadata</h6>
-                    <div class="row g-2">
+            {{-- Task Metadata (only for edit mode) --}}
+            @if($isEdit)
+                <div class="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/60 p-3.5">
+                    <h6 class="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2.5 mt-0">Task Metadata</h6>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                         @if($task->creator)
-                            <div class="col-md-6">
-                                <small class="text-muted d-block">Created By</small>
-                                <small>{{ $task->creator->name }}</small>
+                            <div>
+                                <div class="text-zinc-400 dark:text-zinc-500">Created By</div>
+                                <div class="text-zinc-700 dark:text-zinc-200 font-medium mt-0.5">{{ $task->creator->name }}</div>
                             </div>
                         @endif
                         @if($task->updater)
-                            <div class="col-md-6">
-                                <small class="text-muted d-block">Last Updated By</small>
-                                <small>{{ $task->updater->name }}</small>
+                            <div>
+                                <div class="text-zinc-400 dark:text-zinc-500">Last Updated By</div>
+                                <div class="text-zinc-700 dark:text-zinc-200 font-medium mt-0.5">{{ $task->updater->name }}</div>
                             </div>
                         @endif
                         @if($task->completed_at)
-                            <div class="col-md-6">
-                                <small class="text-muted d-block">Completed</small>
-                                <small>{{ $task->completed_at->format('M j, Y g:i A') }}</small>
+                            <div>
+                                <div class="text-zinc-400 dark:text-zinc-500">Completed</div>
+                                <div class="text-zinc-700 dark:text-zinc-200 font-medium tabular-nums mt-0.5">{{ $task->completed_at->format('M j, Y g:i A') }}</div>
                             </div>
                         @endif
                     </div>
                 </div>
-            </div>
-        @endif
+            @endif
+        </div>
 
         @if($isEdit)
             </div>
@@ -485,80 +476,79 @@
             <div class="tab-pane fade {{ ($activeTab ?? 'details') === 'discussion' ? 'show active' : '' }}"
                  id="discussion"
                  role="tabpanel"
-                 aria-labelledby="discussion-tab"
-                 style="height: 100%; overflow-y: auto;">
+                 aria-labelledby="discussion-tab">
 
-                {{-- Comment form - sticky at top --}}
-                <div class="border-bottom task-form-tabs-bg" style="position: sticky; top: 0; z-index: 10; padding: 1rem 1.5rem; padding-bottom: 1rem;">
-                    <div id="commentFormContainer">
-                        <div class="mb-2">
+                {{-- Comment form --}}
+                <div class="border-b border-zinc-200 dark:border-zinc-800 pb-4 mb-4">
+                    <div id="commentFormContainer" class="space-y-2">
+                        <div>
                             <textarea
                                 id="commentBody"
                                 name="body"
-                                class="form-control"
+                                class="hl-textarea"
                                 rows="1"
                                 placeholder="Add a comment... (Ctrl+Enter to submit)"
-                                style="resize: none; min-height: 36px;"></textarea>
+                                style="resize: none; min-height: 38px;"></textarea>
                         </div>
-                        <div class="d-flex justify-content-between align-items-center">
-                            <small class="text-muted">Press Ctrl+Enter to submit</small>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs text-zinc-400 dark:text-zinc-500">Press Ctrl+Enter to submit</span>
                             <button type="button"
                                     id="postCommentBtn"
-                                    class="btn btn-sm btn-outline-primary"
-                                    data-comment-url="{{ route('projects.board.tasks.comments.store', [$project, $task]) }}"
-                                    >Post comment</button>
+                                    class="hl-btn hl-btn-primary hl-btn-sm"
+                                    data-comment-url="{{ route('projects.board.tasks.comments.store', [$project, $task]) }}">
+                                Post comment
+                            </button>
                         </div>
                     </div>
                 </div>
 
-                {{-- Comments list - scrollable --}}
-                <div style="padding: 1rem 1.5rem;">
+                {{-- Comments list --}}
+                <div class="space-y-4">
                     @forelse($task->comments as $comment)
-                        <div class="mb-3">
-                            <div class="d-flex align-items-start justify-content-between gap-2">
-                                <div class="d-flex align-items-start gap-2">
-                                    <strong class="text-sm">{{ $comment->user->name }}</strong>
-                                    <small class="text-muted">{{ $comment->created_at->diffForHumans() }}</small>
+                        <div class="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/40 p-3">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <strong class="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">{{ $comment->user->name }}</strong>
+                                    <span class="text-xs text-zinc-400 dark:text-zinc-500">{{ $comment->created_at->diffForHumans() }}</span>
                                 </div>
                                 @php
                                     $canDelete = auth()->id() === $comment->user_id || (auth()->user() && auth()->user()->isAdmin());
                                 @endphp
                                 @if($canDelete)
                                     <button type="button"
-                                            class="btn btn-sm btn-outline-danger"
+                                            class="hl-btn hl-btn-ghost hl-btn-sm !px-1.5 !py-0.5 !text-red-600 dark:!text-red-400"
                                             hx-delete="{{ route('projects.board.tasks.comments.destroy', [$project, $task, $comment]) }}"
                                             hx-target="#taskModalContent"
                                             hx-swap="innerHTML"
                                             hx-confirm="Are you sure you want to delete this comment?"
                                             title="Delete comment">
-                                        x
+                                        ×
                                     </button>
                                 @endif
                             </div>
-                            <div class="text-sm mt-1">{!! nl2br(e($comment->body)) !!}</div>
+                            <div class="text-sm text-zinc-700 dark:text-zinc-200 mt-1.5 leading-relaxed">{!! nl2br(e($comment->body)) !!}</div>
                         </div>
                     @empty
-                        <div class="text-muted text-center py-3">
-                            <small>No comments yet. Start the discussion!</small>
+                        <div class="text-zinc-400 dark:text-zinc-500 text-center py-6 text-xs">
+                            No comments yet. Start the discussion!
                         </div>
                     @endforelse
 
                     {{-- Activity Log Section --}}
                     @if($task->activities->isNotEmpty())
-                        <hr class="my-4">
-                        <h6 class="text-muted mb-3">Activity</h6>
-                        @foreach($task->activities as $activity)
-                            <div class="mb-2 pb-2 border-bottom border-light">
-                                <div class="d-flex align-items-start justify-content-between gap-2">
-                                    <div>
-                                        <small class="text-muted d-block">
+                        <div class="pt-4 border-t border-zinc-200 dark:border-zinc-800">
+                            <h6 class="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-3 mt-0">Activity</h6>
+                            <div class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                                @foreach($task->activities as $activity)
+                                    <div class="py-2 flex items-start justify-between gap-3">
+                                        <span class="text-xs text-zinc-600 dark:text-zinc-400">
                                             {{ $activity->getSummary() }}
-                                        </small>
+                                        </span>
+                                        <span class="text-xs text-zinc-400 dark:text-zinc-500 whitespace-nowrap shrink-0 tabular-nums">{{ $activity->created_at->diffForHumans() }}</span>
                                     </div>
-                                    <small class="text-muted text-nowrap">{{ $activity->created_at->diffForHumans() }}</small>
-                                </div>
+                                @endforeach
                             </div>
-                        @endforeach
+                        </div>
                     @endif
                 </div>
             </div>
@@ -567,52 +557,50 @@
             <div class="tab-pane fade {{ ($activeTab ?? 'details') === 'attachments' ? 'show active' : '' }}"
                  id="attachments"
                  role="tabpanel"
-                 aria-labelledby="attachments-tab"
-                 style="height: 100%; overflow-y: auto;">
+                 aria-labelledby="attachments-tab">
 
-                {{-- Upload form - sticky at top --}}
-                <div class="border-bottom task-form-tabs-bg" style="position: sticky; top: 0; z-index: 10; padding: 1rem 1.5rem; padding-bottom: 1rem;">
-                    <div id="attachmentUploadStatus" class="alert alert-success alert-dismissible fade mb-2" role="alert" style="display: none;">
-                        <span id="attachmentUploadMessage"></span>
-                        <button type="button" class="btn-close" onclick="document.getElementById('attachmentUploadStatus').style.display='none'"></button>
+                {{-- Upload form --}}
+                <div class="border-b border-zinc-200 dark:border-zinc-800 pb-4 mb-4">
+                    <div id="attachmentUploadStatus" class="hl-flash hl-flash-success mb-3" role="alert" style="display: none;">
+                        <span id="attachmentUploadMessage" class="hl-flash-body"></span>
+                        <button type="button" class="hl-flash-dismiss" onclick="document.getElementById('attachmentUploadStatus').style.display='none'" aria-label="Dismiss">×</button>
                     </div>
-                    <div class="d-flex gap-2 align-items-end">
-                        <div style="flex: 1;">
-                            <label for="attachment_file" class="form-label mb-1">Upload File</label>
+                    <div class="flex flex-col sm:flex-row gap-2 sm:items-end">
+                        <div class="flex-1 min-w-0">
+                            <label for="attachment_file" class="hl-label !text-xs !mb-1">Upload File</label>
                             <input type="file"
-                                   class="form-control form-control-sm"
+                                   class="hl-input !py-1.5 !text-xs"
                                    id="attachment_file"
                                    accept=".jpg,.jpeg,.png,.gif,.pdf,.doc,.docx,.txt,.csv,.xlsx,.xls"
                                    data-upload-url="{{ route('projects.board.tasks.attachments.upload', [$project, $task]) }}">
-                            <small class="text-muted">Max 10MB. Images, PDFs, documents, and spreadsheets.</small>
+                            <p class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1 mb-0">Max 10MB. Images, PDFs, documents, and spreadsheets.</p>
                         </div>
-                        <button type="button" class="btn btn-sm btn-primary" onclick="uploadAttachment()">Upload</button>
+                        <button type="button" class="hl-btn hl-btn-primary hl-btn-sm shrink-0" onclick="uploadAttachment()">Upload</button>
                     </div>
                 </div>
-                </div>
 
-                {{-- Attachments list - scrollable --}}
-                <div style="padding: 1rem 1.5rem;" id="attachmentsList">
+                {{-- Attachments list --}}
+                <div class="divide-y divide-zinc-100 dark:divide-zinc-800/80" id="attachmentsList">
                     @forelse($task->attachments as $attachment)
-                        <div class="mb-3 pb-3 border-bottom" data-attachment-id="{{ $attachment->id }}">
-                            <div class="d-flex align-items-start justify-content-between gap-2">
-                                <div class="flex-grow-1">
-                                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <div class="py-3 first:pt-0" data-attachment-id="{{ $attachment->id }}">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center gap-2 flex-wrap mb-0.5">
                                         <a href="{{ route('projects.board.tasks.attachments.download', [$project, $task, $attachment]) }}"
-                                           class="text-decoration-none">
-                                            <strong>{{ $attachment->original_name }}</strong>
+                                           class="text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline no-underline truncate">
+                                            {{ $attachment->original_name }}
                                         </a>
-                                        <span class="badge bg-light text-muted border" style="font-weight: 400;">
+                                        <span class="hl-badge hl-badge-zinc !text-[11px] tabular-nums">
                                             {{ number_format($attachment->size / 1024, 1) }} KB
                                         </span>
                                     </div>
-                                    <small class="text-muted">
+                                    <span class="text-xs text-zinc-400 dark:text-zinc-500">
                                         Uploaded by {{ $attachment->user->name }} • {{ $attachment->created_at->diffForHumans() }}
-                                    </small>
+                                    </span>
                                 </div>
                                 @if($attachment->user_id === auth()->id() || auth()->user()->isAdmin())
                                     <button type="button"
-                                            class="btn btn-sm btn-outline-danger"
+                                            class="hl-btn hl-btn-ghost hl-btn-sm !text-red-600 dark:!text-red-400 shrink-0"
                                             onclick="deleteAttachment('{{ route('projects.board.tasks.attachments.destroy', [$project, $task, $attachment]) }}', {{ $attachment->id }})"
                                             title="Delete attachment">
                                         Delete
@@ -621,8 +609,8 @@
                             </div>
                         </div>
                     @empty
-                        <div class="text-muted text-center py-3" id="noAttachmentsMessage">
-                            <small>No attachments yet. Upload a file to get started.</small>
+                        <div class="text-zinc-400 dark:text-zinc-500 text-center py-6 text-xs" id="noAttachmentsMessage">
+                            No attachments yet. Upload a file to get started.
                         </div>
                     @endforelse
                 </div>
@@ -633,11 +621,11 @@
         @endif
     </div>
 
-    {{-- Sticky footer action bar --}}
-    <div class="modal-footer task-form-footer-bg" style="position: sticky; bottom: 0; padding: 0.75rem 1rem; flex-shrink: 0; z-index: 10;">
-        <div class="d-flex justify-content-between align-items-center w-100">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-            <button type="submit" class="btn btn-primary">
+    {{-- Pinned bottom action bar --}}
+    <div class="shrink-0 bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 px-5 py-3">
+        <div class="flex items-center justify-between w-full">
+            <button type="button" class="hl-btn hl-btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="hl-btn hl-btn-primary">
                 {{ $isEdit ? 'Save Task' : 'Create Task' }}
             </button>
         </div>
@@ -650,10 +638,9 @@ function showAttachmentStatus(message, isError = false) {
     const statusDiv = document.getElementById('attachmentUploadStatus');
     const messageSpan = document.getElementById('attachmentUploadMessage');
 
-    statusDiv.className = 'alert alert-dismissible fade show mb-2';
-    statusDiv.className += isError ? ' alert-danger' : ' alert-success';
+    statusDiv.className = 'hl-flash mb-3 ' + (isError ? 'hl-flash-error' : 'hl-flash-success');
     messageSpan.textContent = message;
-    statusDiv.style.display = 'block';
+    statusDiv.style.display = 'flex';
 
     // Auto-hide success messages after 3 seconds
     if (!isError) {
@@ -717,25 +704,25 @@ function uploadAttachment() {
 
         // Insert new attachment at the top
         const newItem = document.createElement('div');
-        newItem.className = 'mb-3 pb-3 border-bottom';
+        newItem.className = 'py-3 first:pt-0';
         newItem.setAttribute('data-attachment-id', data.id);
         newItem.innerHTML = `
-            <div class="d-flex align-items-start justify-content-between gap-2">
-                <div class="flex-grow-1">
-                    <div class="d-flex align-items-center gap-2 mb-1">
-                        <a href="${data.download_url}" class="text-decoration-none">
-                            <strong>${data.original_name}</strong>
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2 flex-wrap mb-0.5">
+                        <a href="${data.download_url}" class="text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline no-underline truncate">
+                            ${data.original_name}
                         </a>
-                        <span class="badge bg-light text-muted border" style="font-weight: 400;">
+                        <span class="hl-badge hl-badge-zinc !text-[11px] tabular-nums">
                             ${(data.size / 1024).toFixed(1)} KB
                         </span>
                     </div>
-                    <small class="text-muted">
+                    <span class="text-xs text-zinc-400 dark:text-zinc-500">
                         Uploaded by ${data.user_name} • just now
-                    </small>
+                    </span>
                 </div>
                 <button type="button"
-                        class="btn btn-sm btn-outline-danger"
+                        class="hl-btn hl-btn-ghost hl-btn-sm !text-red-600 dark:!text-red-400 shrink-0"
                         onclick="deleteAttachment('${data.delete_url}', ${data.id})"
                         title="Delete attachment">
                     Delete
@@ -792,7 +779,7 @@ function deleteAttachment(deleteUrl, attachmentId) {
         // Show "no attachments" message if list is empty
         const attachmentsList = document.getElementById('attachmentsList');
         if (attachmentsList.children.length === 0) {
-            attachmentsList.innerHTML = '<div class="text-muted text-center py-3" id="noAttachmentsMessage"><small>No attachments yet. Upload a file to get started.</small></div>';
+            attachmentsList.innerHTML = '<div class="text-zinc-400 dark:text-zinc-500 text-center py-6 text-xs" id="noAttachmentsMessage">No attachments yet. Upload a file to get started.</div>';
         }
     })
     .catch(error => {
@@ -883,7 +870,7 @@ function deleteAttachment(deleteUrl, attachmentId) {
 
             const newContainer = document.createElement('div');
             newContainer.id = 'assignedUserPills';
-            newContainer.className = 'mb-2 d-flex flex-wrap gap-1';
+            newContainer.className = 'mb-2 flex flex-wrap gap-1.5';
             label.parentNode.insertBefore(newContainer, label.nextSibling);
             pillsContainer = newContainer;
         }
@@ -896,8 +883,7 @@ function deleteAttachment(deleteUrl, attachmentId) {
             if (!label) return;
 
             const pill = document.createElement('span');
-            pill.className = 'badge bg-light text-dark border d-inline-flex align-items-center gap-1';
-            pill.style.fontWeight = '400';
+            pill.className = 'hl-badge hl-badge-zinc inline-flex items-center gap-1';
 
             // Add user name text
             const textNode = document.createTextNode(label.textContent.trim());
@@ -906,10 +892,10 @@ function deleteAttachment(deleteUrl, attachmentId) {
             // Add remove icon (only this is clickable)
             const removeIcon = document.createElement('span');
             removeIcon.textContent = '×';
-            removeIcon.style.fontSize = '1.1em';
-            removeIcon.style.fontWeight = 'bold';
-            removeIcon.style.opacity = '0.7';
-            removeIcon.style.marginLeft = '0.25rem';
+            removeIcon.style.fontSize = '1.05em';
+            removeIcon.style.fontWeight = '600';
+            removeIcon.style.opacity = '0.65';
+            removeIcon.style.marginLeft = '0.15rem';
             removeIcon.style.cursor = 'pointer';
             removeIcon.title = 'Remove assignment';
 
@@ -1105,16 +1091,16 @@ function deleteAttachment(deleteUrl, attachmentId) {
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="unsavedCommentModalLabel">Unsaved Comment</h5>
+                <h5 class="modal-title text-base font-semibold text-zinc-900 dark:text-zinc-100 m-0" id="unsavedCommentModalLabel">Unsaved Comment</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
-                <p>You have an unsaved comment in the Discussion tab.</p>
-                <p class="mb-0">Do you want to save the task without posting your comment? Your comment will be lost.</p>
+            <div class="modal-body text-sm text-zinc-700 dark:text-zinc-300 space-y-2">
+                <p class="m-0">You have an unsaved comment in the Discussion tab.</p>
+                <p class="m-0 text-zinc-500 dark:text-zinc-400">Do you want to save the task without posting your comment? Your comment will be lost.</p>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary" id="confirmSaveWithoutComment">Save Without Comment</button>
+                <button type="button" class="hl-btn hl-btn-secondary hl-btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="hl-btn hl-btn-primary hl-btn-sm" id="confirmSaveWithoutComment">Save Without Comment</button>
             </div>
         </div>
     </div>

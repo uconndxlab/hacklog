@@ -16,6 +16,7 @@ use App\Http\Controllers\ProjectStatusController;
 use App\Http\Controllers\ProjectTypeController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ScheduleController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\TaskAttachmentController;
 use App\Http\Controllers\TaskController;
@@ -51,7 +52,11 @@ Route::get('/', function () {
 
 // Protected application routes
 Route::middleware('auth')->group(function () {
+    Route::get('/search', SearchController::class)->name('search.global');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::post('/dashboard/preferences', [DashboardController::class, 'savePreference'])->name('dashboard.preferences');
+    Route::get('/find-a-task', [TaskController::class, 'unassigned'])->name('tasks.unassigned');
+    Route::post('/find-a-task/{task}/claim', [TaskController::class, 'claim'])->name('tasks.unassigned.claim');
     Route::get('/about', AboutController::class)->name('about');
     Route::get('/schedule', [ScheduleController::class, 'index'])->name('schedule.index');
     Route::get('/timeline', [TimelineController::class, 'index'])->name('timeline.index');

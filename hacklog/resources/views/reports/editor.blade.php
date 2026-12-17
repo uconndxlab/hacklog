@@ -14,27 +14,27 @@
         'subtitle' => 'Edit project details, assemble teams, and choose project leads from one spreadsheet.',
     ])
 
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-        <div class="d-flex align-items-center gap-2">
-            <input type="search" id="inventory-editor-search" class="form-control form-control-sm" style="min-width: 16rem;" placeholder="Search projects…">
-            <span id="inventory-editor-status" class="small text-muted">{{ $rows->count() }} project{{ $rows->count() === 1 ? '' : 's' }}</span>
+    <div class="d-flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2.5">
+            <input type="search" id="inventory-editor-search" class="hl-input !py-1 !text-xs" style="min-width: 16rem;" placeholder="Search projects…">
+            <span id="inventory-editor-status" class="text-xs text-zinc-500 dark:text-zinc-400 tabular-nums whitespace-nowrap">{{ $rows->count() }} project{{ $rows->count() === 1 ? '' : 's' }}</span>
         </div>
-        <div class="d-flex align-items-center gap-2">
-            <div class="btn-group" role="group" aria-label="Scroll spreadsheet">
-                <button type="button" id="inventory-editor-scroll-left" class="btn btn-sm btn-outline-secondary" aria-label="Scroll left" title="Scroll left">
-                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+        <div class="flex items-center gap-2">
+            <div class="inline-flex items-center rounded-md border border-zinc-200 dark:border-zinc-800 overflow-hidden" role="group" aria-label="Scroll spreadsheet">
+                <button type="button" id="inventory-editor-scroll-left" class="hl-btn hl-btn-secondary hl-btn-sm !rounded-none !border-0 border-r border-zinc-200 dark:border-zinc-800" aria-label="Scroll left" title="Scroll left">
+                    <svg width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
                         <path fill-rule="evenodd" d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/>
                     </svg>
                 </button>
-                <button type="button" id="inventory-editor-scroll-right" class="btn btn-sm btn-outline-secondary" aria-label="Scroll right" title="Scroll right">
-                    <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                <button type="button" id="inventory-editor-scroll-right" class="hl-btn hl-btn-secondary hl-btn-sm !rounded-none !border-0" aria-label="Scroll right" title="Scroll right">
+                    <svg width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
                         <path fill-rule="evenodd" d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/>
                     </svg>
                 </button>
             </div>
-            <button type="button" id="inventory-editor-add" class="btn btn-sm btn-primary">Add project</button>
-            <button type="button" id="inventory-editor-fs-enter" class="btn btn-sm btn-outline-secondary" aria-label="Full screen" title="Full screen">
-                <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+            <button type="button" id="inventory-editor-add" class="hl-btn hl-btn-primary hl-btn-sm">Add project</button>
+            <button type="button" id="inventory-editor-fs-enter" class="hl-btn hl-btn-secondary hl-btn-sm" aria-label="Full screen" title="Full screen">
+                <svg width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
                     <path d="M1.5 1a.5.5 0 0 0-.5.5v4a.5.5 0 0 1-1 0v-4A1.5 1.5 0 0 1 1.5 0h4a.5.5 0 0 1 0 1zM10 .5a.5.5 0 0 1 .5-.5h4A1.5 1.5 0 0 1 16 1.5v4a.5.5 0 0 1-1 0v-4a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 1-.5-.5M.5 10a.5.5 0 0 1 .5.5v4a.5.5 0 0 0 .5.5h4a.5.5 0 0 1 0 1h-4A1.5 1.5 0 0 1 0 14.5v-4a.5.5 0 0 1 .5-.5m15 0a.5.5 0 0 1 .5.5v4a1.5 1.5 0 0 1-1.5 1.5h-4a.5.5 0 0 1 0-1h4a.5.5 0 0 0 .5-.5v-4a.5.5 0 0 1 .5-.5"/>
                 </svg>
             </button>
@@ -43,7 +43,7 @@
 
     <div id="inventory-editor-grid" class="report-inventory-grid"></div>
 
-    <button type="button" id="inventory-editor-fs-exit" class="btn btn-sm btn-primary inventory-editor-fs-exit" aria-label="Exit full screen" title="Exit full screen">
+    <button type="button" id="inventory-editor-fs-exit" class="rounded-md border-0 bg-indigo-600 hover:bg-indigo-700 text-white shadow-md cursor-pointer inventory-editor-fs-exit" aria-label="Exit full screen" title="Exit full screen">
         <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
             <path d="M5.5 0a.5.5 0 0 1 .5.5v4A1.5 1.5 0 0 1 4.5 6h-4a.5.5 0 0 1 0-1h4a.5.5 0 0 0 .5-.5v-4a.5.5 0 0 1 .5-.5m5 0a.5.5 0 0 1 .5.5v4a.5.5 0 0 0 .5.5h4a.5.5 0 0 1 0 1h-4A1.5 1.5 0 0 1 10 4.5v-4a.5.5 0 0 1 .5-.5M0 10.5a.5.5 0 0 1 .5-.5h4A1.5 1.5 0 0 1 6 11.5v4a.5.5 0 0 1-1 0v-4a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 1-.5-.5m10 1a1.5 1.5 0 0 1 1.5-1.5h4a.5.5 0 0 1 0 1h-4a.5.5 0 0 0-.5.5v4a.5.5 0 0 1-1 0z"/>
         </svg>
@@ -110,12 +110,17 @@
     function statusFormatter(cell) {
         const status = STATUS_STYLES[cell.getValue()];
         const badge = document.createElement('span');
-        badge.className = 'badge';
-        badge.textContent = status ? status.label : (cell.getValue() || '');
-        if (status) {
-            badge.style.backgroundColor = status.color;
-            badge.style.color = status.text_color;
+        badge.className = 'hl-status-pill hl-status-pill-sm';
+        if (status && status.color) {
+            badge.style.setProperty('--status-color', status.color);
         }
+        const dot = document.createElement('span');
+        dot.className = 'hl-status-pill-dot';
+        dot.setAttribute('aria-hidden', 'true');
+        const labelEl = document.createElement('span');
+        labelEl.textContent = status ? status.label : (cell.getValue() || '');
+        badge.appendChild(dot);
+        badge.appendChild(labelEl);
         return badge;
     }
 

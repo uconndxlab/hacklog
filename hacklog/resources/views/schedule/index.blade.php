@@ -3,350 +3,334 @@
 @section('title', 'Organization Schedule')
 
 @section('content')
-<div class="row">
-    <div class="col-12">
-        <div class="d-flex justify-content-between align-items-start mb-4">
-            <div>
-                <h1 class="mb-1">Organization Schedule</h1>
-                <p class="text-muted mb-0">Upcoming work across all projects</p>
-            </div>
+    <div class="min-w-0 max-w-full overflow-x-clip">
+    <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
+        <div class="min-w-0">
+            <h1 class="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 m-0">Organization Schedule</h1>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1 mb-0">Upcoming work across all projects</p>
         </div>
+    </div>
 
-        {{-- Filter Form --}}
-        <div class="card mb-4">
-            <div class="card-body py-2">
-                <form method="GET" action="{{ route('schedule.index') }}" id="scheduleFilterForm" class="d-flex align-items-center gap-3 flex-wrap">
-                    <div class="d-flex align-items-center gap-2">
-                        <label for="start" class="form-label mb-0 text-nowrap">From</label>
-                        <input type="date" class="form-control form-control-sm" id="start" name="start"
-                            value="{{ $filterStart->format('Y-m-d') }}">
-                    </div>
-                    <div class="d-flex align-items-center gap-2">
-                        <label for="end" class="form-label mb-0 text-nowrap">To</label>
-                        <input type="date" class="form-control form-control-sm" id="end" name="end"
-                            value="{{ $filterEnd->format('Y-m-d') }}">
-                    </div>
-                    <div class="d-flex align-items-center gap-2">
-                        <label for="project_id" class="form-label mb-0 text-nowrap">Project</label>
-                        <select class="form-select form-select-sm" id="project_id" name="project_id">
-                            <option value="">All</option>
-                            @foreach($projects as $project)
-                            <option value="{{ $project->id }}" {{ request('project_id')==$project->id ? 'selected' : '' }}>
-                                {{ $project->name }}
-                            </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="d-flex align-items-center gap-2">
-                        <label for="assignee" class="form-label mb-0 text-nowrap">Assignee</label>
-                        <select class="form-select form-select-sm" id="assignee" name="assignee">
-                            <option value="">All</option>
-                            <option value="unassigned" {{ request('assignee')==='unassigned' ? 'selected' : '' }}>Unassigned</option>
-                            @foreach($users as $user)
-                            <option value="{{ $user->id }}" {{ request('assignee')==$user->id ? 'selected' : '' }}>
-                                {{ $user->name }}
-                            </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="d-flex align-items-center gap-2">
-                        <label for="status" class="form-label mb-0 text-nowrap">Status</label>
-                        <select class="form-select form-select-sm" id="status" name="status">
-                            <option value="">All (not completed)</option>
-                            <option value="planned" {{ request('status')==='planned' ? 'selected' : '' }}>Planned</option>
-                            <option value="active" {{ request('status')==='active' ? 'selected' : '' }}>Active</option>
-                            <option value="awaiting_feedback" {{ request('status')==='awaiting_feedback' ? 'selected' : '' }}>Awaiting Feedback</option>
-                            <option value="completed" {{ request('status')==='completed' ? 'selected' : '' }}>Completed</option>
-                        </select>
-                    </div>
-                    <button type="button" id="resetFilters" class="btn btn-sm btn-outline-secondary">Reset</button>
-                </form>
+    {{-- Filter Form --}}
+    <div class="hl-card p-3 sm:p-4 mb-6 min-w-0 max-w-full">
+        <form method="GET" action="{{ route('schedule.index') }}" id="scheduleFilterForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 items-end">
+            <div class="min-w-0">
+                <label for="start" class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">From</label>
+                <input type="date" class="hl-input w-full min-w-0 max-w-full !py-1.5 !px-2.5 !text-xs" id="start" name="start"
+                    value="{{ $filterStart->format('Y-m-d') }}">
             </div>
-        </div>
+            <div class="min-w-0">
+                <label for="end" class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">To</label>
+                <input type="date" class="hl-input w-full min-w-0 max-w-full !py-1.5 !px-2.5 !text-xs" id="end" name="end"
+                    value="{{ $filterEnd->format('Y-m-d') }}">
+            </div>
+            <div class="min-w-0">
+                <label for="project_id" class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Project</label>
+                <select class="hl-select w-full min-w-0 max-w-full !py-1.5 !px-2.5 !text-xs" id="project_id" name="project_id">
+                    <option value="">All</option>
+                    @foreach($projects as $project)
+                        <option value="{{ $project->id }}" {{ request('project_id') == $project->id ? 'selected' : '' }}>
+                            {{ $project->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="min-w-0">
+                <label for="assignee" class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Assignee</label>
+                <select class="hl-select w-full min-w-0 max-w-full !py-1.5 !px-2.5 !text-xs" id="assignee" name="assignee">
+                    <option value="">All</option>
+                    <option value="unassigned" {{ request('assignee') === 'unassigned' ? 'selected' : '' }}>Unassigned</option>
+                    @foreach($users as $user)
+                        <option value="{{ $user->id }}" {{ request('assignee') == $user->id ? 'selected' : '' }}>
+                            {{ $user->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="min-w-0">
+                <label for="status" class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Status</label>
+                <select class="hl-select w-full min-w-0 max-w-full !py-1.5 !px-2.5 !text-xs" id="status" name="status">
+                    <option value="">All (not completed)</option>
+                    <option value="planned" {{ request('status') === 'planned' ? 'selected' : '' }}>Planned</option>
+                    <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Active</option>
+                    <option value="awaiting_feedback" {{ request('status') === 'awaiting_feedback' ? 'selected' : '' }}>Awaiting Feedback</option>
+                    <option value="completed" {{ request('status') === 'completed' ? 'selected' : '' }}>Completed</option>
+                </select>
+            </div>
+            <div class="min-w-0 flex sm:justify-start xl:justify-end">
+                <button type="button" id="resetFilters" class="hl-btn hl-btn-ghost hl-btn-sm w-full sm:w-auto justify-center">Reset</button>
+            </div>
+        </form>
+    </div>
 
-        {{-- Summary Statistics and Charts --}}
-        <div class="row mb-4">
-            <div class="col-12">
-                <h2 class="h5 mb-3">Summary</h2>
-                @if($activeProject || $activeAssignee)
-                <p class="text-muted small mb-3">
-                    @if($activeProject) Filtered by project: <strong>{{ $activeProject->name }}</strong> @endif
-                    @if($activeProject && $activeAssignee) • @endif
-                    @if($activeAssignee) Filtered by assignee: <strong>{{ is_string($activeAssignee) ? $activeAssignee :
-                        $activeAssignee->name }}</strong> @endif
+    {{-- Summary Statistics and Charts --}}
+    <section class="mb-6">
+        <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 m-0">Summary</h2>
+            @if($activeProject || $activeAssignee)
+                <p class="text-xs text-zinc-500 dark:text-zinc-400 m-0">
+                    @if($activeProject) Filtered by project: <strong class="text-zinc-800 dark:text-zinc-200">{{ $activeProject->name }}</strong> @endif
+                    @if($activeProject && $activeAssignee) &middot; @endif
+                    @if($activeAssignee) Filtered by assignee: <strong class="text-zinc-800 dark:text-zinc-200">{{ is_string($activeAssignee) ? $activeAssignee : $activeAssignee->name }}</strong> @endif
                 </p>
-                @endif
-                <div class="row">
-                    @if(!request('assignee') && !request('project_id'))
-                    <div class="col-md-6">
+            @endif
+        </div>
 
-                        <div class="card mb-3">
-                            <div class="card-body">
-                                <h3 class="h6 card-title">Most Tasks</h3>
-                                @if($busiestAssignees->isNotEmpty())
-                                <div class="list-group list-group-flush">
-                                    @foreach($busiestAssignees->take(5) as $assignee)
-                                    <div class="list-group-item px-0">
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <span>{{ $assignee->name }}</span>
-                                            <span class="badge bg-primary">{{ $assignee->tasks_count }} tasks</span>
-                                        </div>
-                                    </div>
-                                    @endforeach
-                                </div>
-                                @else
-                                <p class="text-muted small mb-0">No assignees found.</p>
-                                @endif
-                            </div>
+        {{-- KPI Strip --}}
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+            <div class="hl-card p-4 min-w-0">
+                <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Total Tasks</div>
+                <div class="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 tabular-nums mt-1">{{ $totalTasks }}</div>
+            </div>
+            <div class="hl-card p-4 min-w-0">
+                <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Overdue</div>
+                <div class="text-2xl font-semibold tracking-tight tabular-nums mt-1 {{ $overdueCount > 0 ? 'text-red-600 dark:text-red-400' : 'text-zinc-900 dark:text-zinc-100' }}">{{ $overdueCount }}</div>
+            </div>
+            <div class="hl-card p-4 min-w-0">
+                <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Unassigned</div>
+                <div class="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 tabular-nums mt-1">{{ $unassignedCount }}</div>
+            </div>
+            <div class="hl-card p-4 min-w-0">
+                <div class="text-xs font-medium text-zinc-500 dark:text-zinc-400">Projects</div>
+                <div class="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 tabular-nums mt-1">{{ $distinctProjects }}</div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            @if(!request('assignee') && !request('project_id'))
+                <div class="space-y-4 min-w-0">
+                    <div class="hl-card overflow-hidden min-w-0 max-w-full">
+                        <div class="hl-card-header flex-wrap">
+                            <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100 m-0">Most Tasks</h3>
                         </div>
+                        @if($busiestAssignees->isNotEmpty())
+                            <div class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                                @foreach($busiestAssignees->take(5) as $assignee)
+                                    <div class="px-4 py-2.5 flex items-center justify-between gap-2 text-sm min-w-0">
+                                        <span class="text-zinc-800 dark:text-zinc-200 truncate min-w-0">{{ $assignee->name }}</span>
+                                        <span class="hl-badge hl-badge-indigo tabular-nums shrink-0">{{ $assignee->tasks_count }} tasks</span>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @else
+                            <div class="px-4 py-4 text-xs text-zinc-500 dark:text-zinc-400">No assignees found.</div>
+                        @endif
+                    </div>
 
-                        <div class="card mb-3">
-                            <div class="card-body">
-                                <h3 class="h6 card-title">No Tasks</h3>
-                                @if($usersWithoutTasks->isNotEmpty())
-                                <div class="list-group list-group-flush">
-                                    @foreach($usersWithoutTasks->take(5) as $user)
-                                    <div class="list-group-item px-0">
+                    <div class="hl-card overflow-hidden min-w-0 max-w-full">
+                        <div class="hl-card-header flex-wrap">
+                            <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100 m-0">No Tasks</h3>
+                            @if($usersWithoutTasks->count() > 5)
+                                <button type="button" class="hl-btn hl-btn-secondary hl-btn-sm"
+                                    data-bs-toggle="modal" data-bs-target="#usersWithoutTasksModal">
+                                    View All ({{ $usersWithoutTasks->count() }})
+                                </button>
+                            @endif
+                        </div>
+                        @if($usersWithoutTasks->isNotEmpty())
+                            <div class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                                @foreach($usersWithoutTasks->take(5) as $user)
+                                    <div class="px-4 py-2.5 text-sm text-zinc-700 dark:text-zinc-300 truncate">
                                         {{ $user->name }}
                                     </div>
-                                    @endforeach
-                                    @if($usersWithoutTasks->count() > 5)
-                                    <div class="list-group-item px-0">
-                                        <button type="button" class="btn btn-sm btn-outline-primary"
-                                            data-bs-toggle="modal" data-bs-target="#usersWithoutTasksModal">
-                                            View All ({{ $usersWithoutTasks->count() }})
-                                        </button>
+                                @endforeach
+                            </div>
+                        @else
+                            <div class="px-4 py-4 text-xs text-zinc-500 dark:text-zinc-400">All users have tasks assigned.</div>
+                        @endif
+                    </div>
+                </div>
+            @endif
+
+            <div class="hl-card p-4 min-w-0 max-w-full overflow-hidden">
+                <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100 mb-3">Due-Date Pressure</h3>
+                <div id="dueDateChart" class="w-full min-w-0" style="height: 210px;"></div>
+            </div>
+
+            @if($chartData)
+                <div class="hl-card p-4 min-w-0 max-w-full overflow-hidden">
+                    <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100 mb-3">
+                        @if(request('assignee')) Tasks by Project @else Tasks by Assignee @endif
+                    </h3>
+                    <div id="distributionChart" class="w-full min-w-0" style="height: 210px;"></div>
+                </div>
+            @endif
+        </div>
+    </section>
+
+    {{-- Overdue Section --}}
+    @if($overdueGrouped->isNotEmpty())
+        <section class="mb-6 min-w-0">
+            <div class="flex items-center gap-2 mb-3">
+                <h2 class="text-sm font-semibold uppercase tracking-wider text-red-600 dark:text-red-400 m-0">Overdue</h2>
+                <span class="hl-badge hl-badge-red tabular-nums">{{ $overdueCount }}</span>
+            </div>
+            <div class="space-y-3">
+                @foreach($overdueGrouped as $date => $tasks)
+                    <div class="hl-card overflow-hidden min-w-0 max-w-full border-red-200 dark:border-red-900/60">
+                        <div class="hl-card-header flex-wrap bg-red-50/70 dark:bg-red-950/30 border-red-200/80 dark:border-red-900/50">
+                            <h3 class="text-xs font-semibold uppercase tracking-wider text-red-800 dark:text-red-300 m-0">
+                                {{ Carbon\Carbon::parse($date)->format('l, F j, Y') }}
+                            </h3>
+                            <span class="text-xs font-medium text-red-600 dark:text-red-400 tabular-nums shrink-0">
+                                {{ Carbon\Carbon::parse($date)->diffForHumans() }}
+                            </span>
+                        </div>
+                        <div class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                            @foreach($tasks as $task)
+                                <div class="px-4 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
+                                    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3">
+                                        <div class="min-w-0 flex-1">
+                                            <div class="text-sm font-semibold break-words">
+                                                @if($task->phase)
+                                                    <a href="{{ route('projects.phases.tasks.show', [$task->phase->project, $task->phase, $task]) }}"
+                                                        class="schedule-task-title text-red-700 dark:text-red-400 hover:underline no-underline">
+                                                        {{ $task->title }}
+                                                    </a>
+                                                @else
+                                                    <a href="{{ route('projects.board', ['project' => $task->getProject(), 'task' => $task->id]) }}"
+                                                        class="schedule-task-title text-red-700 dark:text-red-400 hover:underline no-underline">
+                                                        {{ $task->title }}
+                                                    </a>
+                                                @endif
+                                            </div>
+                                            <div class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-zinc-500 dark:text-zinc-400 min-w-0 break-words">
+                                                <span class="font-medium text-zinc-700 dark:text-zinc-300">{{ $task->getProject()->name }}</span>
+                                                @if($task->phase)
+                                                    <span class="text-zinc-300 dark:text-zinc-600">›</span>
+                                                    <span class="schedule-phase-name">{{ $task->phase->name }}</span>
+                                                @endif
+                                                <span class="text-zinc-300 dark:text-zinc-600">&middot;</span>
+                                                <span>{{ $task->column->name }}</span>
+                                                @if($task->users->isNotEmpty())
+                                                    <span class="text-zinc-300 dark:text-zinc-600">&middot;</span>
+                                                    <span>{{ $task->users->pluck('name')->join(', ') }}</span>
+                                                @endif
+                                            </div>
+                                        </div>
+                                        <span class="hl-badge hl-badge-red shrink-0 self-start">Overdue</span>
                                     </div>
-                                    @endif
                                 </div>
-                                @else
-                                <p class="text-muted small mb-0">All users have tasks assigned.</p>
+                            @endforeach
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
+    {{-- Upcoming Section --}}
+    @if($rangeGrouped->isNotEmpty())
+        <section class="mb-6 min-w-0">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-3">Upcoming</h2>
+            <div class="space-y-3">
+                @foreach($rangeGrouped as $date => $tasks)
+                    @php
+                        $dateObj = Carbon\Carbon::parse($date);
+                        $isToday = $dateObj->isToday();
+                        $isTomorrow = $dateObj->isTomorrow();
+                    @endphp
+                    <div class="hl-card overflow-hidden min-w-0 max-w-full {{ $isToday ? 'border-indigo-300 dark:border-indigo-800' : '' }}">
+                        <div class="hl-card-header flex-wrap {{ $isToday ? 'bg-indigo-50/70 dark:bg-indigo-950/30 border-indigo-200/80 dark:border-indigo-900/50' : 'bg-zinc-50/80 dark:bg-zinc-900/60' }}">
+                            <div class="flex flex-wrap items-center gap-2 min-w-0">
+                                <h3 class="text-xs font-semibold uppercase tracking-wider m-0 {{ $isToday ? 'text-indigo-700 dark:text-indigo-300' : 'text-zinc-600 dark:text-zinc-300' }}">
+                                    {{ $dateObj->format('l, F j, Y') }}
+                                </h3>
+                                @if($isToday)
+                                    <span class="hl-badge hl-badge-indigo">Today</span>
+                                @elseif($isTomorrow)
+                                    <span class="hl-badge hl-badge-zinc">Tomorrow</span>
                                 @endif
                             </div>
+                            <span class="text-xs text-zinc-400 dark:text-zinc-500 tabular-nums shrink-0">{{ $tasks->count() }} {{ Str::plural('task', $tasks->count()) }}</span>
                         </div>
-                    </div>
-                    @endif
-                    <div class="col-md-6">
-                        <div class="card">
-                            <div class="card-body">
-                                <h3 class="h6 card-title">Due-Date Pressure</h3>
-                                <div id="dueDateChart" style="height: 200px;"></div>
-                            </div>
-                        </div>
-                    </div>
-                    @if($chartData)
-                    <div class="col-md-6">
-                        <div class="card">
-                            <div class="card-body">
-                                <h3 class="h6 card-title">
-                                    @if(request('assignee')) Tasks by Project @else Tasks by Assignee @endif
-                                </h3>
-                                <div id="distributionChart" style="height: 200px;"></div>
-                            </div>
-                        </div>
-                    </div>
-                    @endif
-                </div>
-
-                <div class="row mt-3">
-                    <div class="col-12">
-                        <div class="card">
-                            <div class="card-body">
-                                <div class="row text-center">
-                                    <div class="col-md-3">
-                                        <div class="h4 mb-1">{{ $totalTasks }}</div>
-                                        <div class="small text-muted">Total Tasks</div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="h4 mb-1">{{ $overdueCount }}</div>
-                                        <div class="small text-muted">Overdue</div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="h4 mb-1">{{ $unassignedCount }}</div>
-                                        <div class="small text-muted">Unassigned</div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="h4 mb-1">{{ $distinctProjects }}</div>
-                                        <div class="small text-muted">Projects</div>
+                        <div class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                            @foreach($tasks as $task)
+                                @php
+                                    $statusBadge = match($task->status) {
+                                        'planned' => 'hl-badge-zinc',
+                                        'active' => 'hl-badge-emerald',
+                                        'awaiting_feedback' => 'hl-badge-amber',
+                                        default => 'hl-badge-indigo',
+                                    };
+                                @endphp
+                                <div class="px-4 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors {{ $task->status === 'completed' ? 'bg-zinc-50/60 dark:bg-zinc-900/40' : '' }}">
+                                    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3">
+                                        <div class="min-w-0 flex-1">
+                                            <div class="text-sm font-medium break-words">
+                                                @if($task->phase)
+                                                    <a href="{{ route('projects.phases.tasks.show', [$task->phase->project, $task->phase, $task]) }}"
+                                                        class="schedule-task-title no-underline hover:text-indigo-600 dark:hover:text-indigo-400 {{ $task->status === 'completed' ? 'text-zinc-400 dark:text-zinc-500 line-through' : 'text-zinc-900 dark:text-zinc-100' }}">
+                                                        {{ $task->title }}
+                                                    </a>
+                                                @else
+                                                    <a href="{{ route('projects.board', ['project' => $task->getProject(), 'task' => $task->id]) }}"
+                                                        class="schedule-task-title no-underline hover:text-indigo-600 dark:hover:text-indigo-400 {{ $task->status === 'completed' ? 'text-zinc-400 dark:text-zinc-500 line-through' : 'text-zinc-900 dark:text-zinc-100' }}">
+                                                        {{ $task->title }}
+                                                    </a>
+                                                @endif
+                                            </div>
+                                            <div class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-zinc-500 dark:text-zinc-400 min-w-0 break-words">
+                                                <span class="font-medium text-zinc-700 dark:text-zinc-300">{{ $task->getProject()->name }}</span>
+                                                @if($task->phase)
+                                                    <span class="text-zinc-300 dark:text-zinc-600">›</span>
+                                                    <span class="schedule-phase-name">{{ $task->phase->name }}</span>
+                                                @endif
+                                                <span class="text-zinc-300 dark:text-zinc-600">&middot;</span>
+                                                <span>{{ $task->column->name }}</span>
+                                                @if($task->users->isNotEmpty())
+                                                    <span class="text-zinc-300 dark:text-zinc-600">&middot;</span>
+                                                    <span>{{ $task->users->pluck('name')->join(', ') }}</span>
+                                                @endif
+                                            </div>
+                                        </div>
+                                        <span class="hl-badge {{ $statusBadge }} shrink-0 self-start">
+                                            {{ ucfirst(str_replace('_', ' ', $task->status)) }}
+                                        </span>
                                     </div>
                                 </div>
-                            </div>
+                            @endforeach
                         </div>
                     </div>
-                </div>
+                @endforeach
             </div>
-        </div>
+        </section>
+    @endif
 
-        {{-- Overdue Section --}}
-        @if($overdueGrouped->isNotEmpty())
-        <div class="mb-4">
-            <h2 class="h4 mb-3 text-danger fw-semibold">Overdue</h2>
-            @foreach($overdueGrouped as $date => $tasks)
-            <div class="card mb-3 border-danger">
-                <div class="card-header bg-danger bg-opacity-10">
-                    <h3 class="h6 mb-0 text-danger fw-semibold">
-                        {{ Carbon\Carbon::parse($date)->format('l, F j, Y') }}
-                    </h3>
-                </div>
-                <div class="card-body p-0">
-                    <div class="list-group list-group-flush">
-                        @foreach($tasks as $task)
-                        <div class="list-group-item">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div class="flex-grow-1">
-                                    <h4 class="h6 mb-1 text-danger fw-semibold">
-                                        @if($task->phase)
-                                        <a href="{{ route('projects.phases.tasks.show', [$task->phase->project, $task->phase, $task]) }}"
-                                            class="schedule-task-title text-danger text-decoration-none">
-                                            {{ $task->title }}
-                                        </a>
-                                        @else
-                                        <a href="{{ route('projects.board', ['project' => $task->getProject(), 'task' => $task->id]) }}"
-                                            class="schedule-task-title text-danger text-decoration-none">
-                                            {{ $task->title }}
-                                        </a>
-                                        @endif
-                                    </h4>
-                                    <div class="small text-muted">
-                                        <span class="fw-medium">{{ $task->getProject()->name }}</span>
-                                        
-                                        @if($task->phase)
-                                        <span class="mx-1">→</span>
-                                        <span class="schedule-phase-name">{{ $task->phase->name }}</span>
-                                        @endif
-                                        <span class="mx-1">•</span>
-                                        <span>{{ $task->column->name }}</span>
-                                        @if($task->users->isNotEmpty())
-                                        <span class="mx-1">•</span>
-                                        <span>{{ $task->users->pluck('name')->join(', ') }}</span>
-                                        @endif
-                                    </div>
-                                </div>
-                                <div class="ms-3 text-end">
-                                    <div class="small text-danger fw-medium">
-                                        {{ Carbon\Carbon::parse($date)->diffForHumans() }}
-                                    </div>
-                                    <span class="badge bg-danger">Overdue</span>
-                                </div>
-                            </div>
-                        </div>
-                        @endforeach
-                    </div>
-                </div>
-            </div>
-            @endforeach
-        </div>
-        @endif
-
-        {{-- Upcoming Section --}}
-        @if($rangeGrouped->isNotEmpty())
-        <div class="mb-4">
-            <h2 class="h4 mb-3">Upcoming</h2>
-            @foreach($rangeGrouped as $date => $tasks)
-            @php
-            $dateObj = Carbon\Carbon::parse($date);
-            $isToday = $dateObj->isToday();
-            $isTomorrow = $dateObj->isTomorrow();
-            @endphp
-            <div class="card mb-3 @if($isToday) border-primary @endif">
-                <div class="card-header @if($isToday) bg-primary bg-opacity-10 @else bg-light @endif">
-                    <h3 class="h6 mb-0 @if($isToday) text-primary @endif fw-semibold">
-                        {{ $dateObj->format('l, F j, Y') }}
-                        @if($isToday)
-                        <span class="badge bg-primary ms-2">Today</span>
-                        @elseif($isTomorrow)
-                        <span class="badge bg-secondary ms-2">Tomorrow</span>
-                        @endif
-                    </h3>
-                </div>
-                <div class="card-body p-0">
-                    <div class="list-group list-group-flush">
-                        @foreach($tasks as $task)
-                        <div class="list-group-item @if($task->status === 'completed') bg-light @endif">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div class="flex-grow-1">
-                                    <h4 class="h6 mb-1 @if($task->status === 'completed') text-muted @endif">
-                                        @if($task->phase)
-                                        <a href="{{ route('projects.phases.tasks.show', [$task->phase->project, $task->phase, $task]) }}"
-                                            class="schedule-task-title @if($task->status === 'completed') text-muted @else text-body @endif text-decoration-none">
-                                            {{ $task->title }}
-                                        </a>
-                                        @else
-                                        <a href="{{ route('projects.board', ['project' => $task->getProject(), 'task' => $task->id]) }}"
-                                            class="schedule-task-title @if($task->status === 'completed') text-muted @else text-body @endif text-decoration-none">
-                                            {{ $task->title }}
-                                        </a>
-                                        @endif
-                                    </h4>
-                                    <div
-                                        class="small @if($task->status === 'completed') text-muted @else text-muted @endif">
-                                        <span class="fw-medium">{{ $task->getProject()->name }}</span>
-                                        @if($task->phase)
-                                        <span class="mx-1">→</span>
-                                        <span class="schedule-phase-name">{{ $task->phase->name }}</span>
-                                        @endif
-                                        <span class="mx-1">•</span>
-                                        <span>{{ $task->column->name }}</span>
-                                        @if($task->users->isNotEmpty())
-                                        <span class="mx-1">•</span>
-                                        <span>{{ $task->users->pluck('name')->join(', ') }}</span>
-                                        @endif
-                                    </div>
-                                </div>
-                                <div class="ms-3 text-end">
-                                    <span class="badge 
-                                                    @if($task->status === 'planned') bg-secondary
-                                                    @elseif($task->status === 'active') bg-success
-                                                    @else bg-primary
-                                                    @endif">
-                                        {{ ucfirst($task->status) }}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                        @endforeach
-                    </div>
-                </div>
-            </div>
-            @endforeach
-        </div>
-        @endif
-
-        {{-- Empty State --}}
-        @if($overdueGrouped->isEmpty() && $rangeGrouped->isEmpty())
+    {{-- Empty State --}}
+    @if($overdueGrouped->isEmpty() && $rangeGrouped->isEmpty())
         @include('partials.empty-state', [
-        'message' => 'No tasks found in the selected date range. Tasks with due dates will appear here.',
+            'message' => 'No tasks found in the selected date range. Tasks with due dates will appear here.',
         ])
-        @endif
+    @endif
     </div>
-</div>
 
-<!-- Modal for Users Without Tasks -->
-<div class="modal fade" id="usersWithoutTasksModal" tabindex="-1" aria-labelledby="usersWithoutTasksModalLabel"
-    aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="usersWithoutTasksModalLabel">Users Without Tasks ({{
-                    $usersWithoutTasks->count() }})</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                @if($usersWithoutTasks->isNotEmpty())
-                <div class="list-group">
-                    @foreach($usersWithoutTasks as $user)
-                    <div class="list-group-item">
-                        {{ $user->name }}
-                    </div>
-                    @endforeach
+    <!-- Modal for Users Without Tasks -->
+    <div class="modal fade" id="usersWithoutTasksModal" tabindex="-1" aria-labelledby="usersWithoutTasksModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title text-base font-semibold text-zinc-900 dark:text-zinc-100 m-0" id="usersWithoutTasksModalLabel">
+                        Users Without Tasks ({{ $usersWithoutTasks->count() }})
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                @else
-                <p class="text-muted mb-0">All users have tasks assigned.</p>
-                @endif
+                <div class="modal-body p-0">
+                    @if($usersWithoutTasks->isNotEmpty())
+                        <div class="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                            @foreach($usersWithoutTasks as $user)
+                                <div class="px-4 py-2.5 text-sm text-zinc-800 dark:text-zinc-200">
+                                    {{ $user->name }}
+                                </div>
+                            @endforeach
+                        </div>
+                    @else
+                        <p class="p-4 text-sm text-zinc-500 dark:text-zinc-400 m-0">All users have tasks assigned.</p>
+                    @endif
+                </div>
             </div>
         </div>
     </div>
-</div>
 
 <script>
 // Persist schedule filters across sessions using localStorage
@@ -354,8 +338,7 @@
     const form = document.getElementById('scheduleFilterForm');
     const filterNames = ['start', 'end', 'project_id', 'assignee', 'status'];
     const STORAGE_KEY = 'hacklog_schedule_filters';
-    
-    // Function to save current filters to localStorage
+
     function saveFilters() {
         const filters = {};
         filterNames.forEach(name => {
@@ -366,40 +349,34 @@
         });
         localStorage.setItem(STORAGE_KEY, JSON.stringify(filters));
     }
-    
-    // Function to load filters from localStorage and redirect if needed
+
     function loadAndApplyFilters() {
         const savedFilters = localStorage.getItem(STORAGE_KEY);
         if (!savedFilters) return;
-        
+
         const filters = JSON.parse(savedFilters);
         const currentParams = new URLSearchParams(window.location.search);
-        
-        // Check if we have any query params already
         const hasQueryParams = currentParams.toString().length > 0;
-        
-        // If no query params, apply saved filters
+
         if (!hasQueryParams) {
             const newParams = new URLSearchParams();
             let hasFilters = false;
-            
+
             filterNames.forEach(name => {
                 if (filters[name]) {
                     newParams.set(name, filters[name]);
                     hasFilters = true;
                 }
             });
-            
+
             if (hasFilters) {
                 window.location.search = newParams.toString();
             }
         }
     }
-    
-    // On page load, try to apply saved filters
+
     loadAndApplyFilters();
-    
-    // Save filters whenever any input changes
+
     filterNames.forEach(name => {
         const input = form.querySelector(`[name="${name}"]`);
         if (input) {
@@ -409,8 +386,7 @@
             });
         }
     });
-    
-    // Reset button clears localStorage and reloads page without params
+
     document.getElementById('resetFilters').addEventListener('click', function() {
         localStorage.removeItem(STORAGE_KEY);
         window.location.href = window.location.pathname;
@@ -428,13 +404,12 @@
     });
 
 function drawCharts() {
-    // Chart colors for light and dark theme 
-    var isDark = document.body.classList.contains('theme-dark');
-    var chartBg = isDark ? '#232a36' : 'white';
-    var textColor = isDark ? '#b8bcc6' : '#333';
-    var annotationColor = isDark ? '#e2e6eb' : '#000';
+    var isDark = document.documentElement.classList.contains('theme-dark') || document.body.classList.contains('theme-dark');
+    var chartBg = isDark ? '#18181b' : '#ffffff';
+    var textColor = isDark ? '#a1a1aa' : '#52525b';
+    var gridColor = isDark ? '#27272a' : '#e4e4e7';
+    var annotationColor = isDark ? '#e4e4e7' : '#18181b';
 
-    // Due Date Chart
     var dueData = google.visualization.arrayToDataTable([
         ['Bucket', 'Count', {role: 'annotation'}],
         ['Overdue', {{ $dueDateBuckets['overdue'] }}, '{{ $dueDateBuckets['overdue'] }}'],
@@ -444,17 +419,17 @@ function drawCharts() {
     ]);
     var dueOptions = {
         backgroundColor: chartBg,
-        chartArea: {width: '80%', height: '70%'},
-        legend: {position: 'bottom', textStyle: {color: textColor}},
+        chartArea: {width: '78%', height: '72%'},
+        legend: {position: 'bottom', textStyle: {color: textColor, fontSize: 11}},
         bars: 'horizontal',
-        colors: ['#dc3545', '#fd7e14', '#ffc107', '#6c757d'],
-        hAxis: {textStyle: {color: textColor}, baselineColor: isDark ? '#3d4553' : '#ccc'},
-        vAxis: {textStyle: {color: textColor}, baselineColor: isDark ? '#3d4553' : '#ccc'},
+        colors: ['#ef4444', '#f97316', '#eab308', '#71717a'],
+        hAxis: {textStyle: {color: textColor, fontSize: 11}, baselineColor: gridColor, gridlines: {color: gridColor}},
+        vAxis: {textStyle: {color: textColor, fontSize: 11}, baselineColor: gridColor},
         annotations: {
             alwaysOutside: true,
-            textStyle: { 
-                fontSize: 12, 
-                color: annotationColor 
+            textStyle: {
+                fontSize: 11,
+                color: annotationColor
             }
         }
     };
@@ -462,7 +437,6 @@ function drawCharts() {
     dueChart.draw(dueData, dueOptions);
 
     @if($chartData)
-    // Distribution Chart
     var distData = google.visualization.arrayToDataTable([
         ['Category', 'Count', {role: 'annotation'}],
         @foreach($chartData as $key => $value)
@@ -471,15 +445,16 @@ function drawCharts() {
     ]);
     var distOptions = {
         backgroundColor: chartBg,
-        chartArea: {width: '80%', height: '70%'},
-        legend: {position: 'bottom', textStyle: {color: textColor}},
-        hAxis: {textStyle: {color: textColor}, baselineColor: isDark ? '#3d4553' : '#ccc'},
-        vAxis: {textStyle: {color: textColor}, baselineColor: isDark ? '#3d4553' : '#ccc'},
+        chartArea: {width: '78%', height: '72%'},
+        legend: {position: 'bottom', textStyle: {color: textColor, fontSize: 11}},
+        colors: ['#6366f1'],
+        hAxis: {textStyle: {color: textColor, fontSize: 11}, baselineColor: gridColor, gridlines: {color: gridColor}},
+        vAxis: {textStyle: {color: textColor, fontSize: 11}, baselineColor: gridColor},
         annotations: {
             alwaysOutside: true,
-            textStyle: { 
-                fontSize: 12, 
-                color: annotationColor 
+            textStyle: {
+                fontSize: 11,
+                color: annotationColor
             }
         }
     };

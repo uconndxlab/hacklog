@@ -5,11 +5,11 @@
     $selectedMajorOfficeId = old('major_office_id', $project?->major_office_id);
 @endphp
 
-<div class="row">
-    <div class="col-md-6 mb-3">
-        <label for="project_type" class="form-label">Project Type</label>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div>
+        <label for="project_type" class="hl-label">Project Type</label>
         <select
-            class="form-select @error('project_type') is-invalid @enderror"
+            class="hl-select @error('project_type') !border-red-500 @enderror"
             id="project_type"
             name="project_type">
             <option value="">Select type…</option>
@@ -18,14 +18,14 @@
             @endforeach
         </select>
         @error('project_type')
-            <div class="invalid-feedback">{{ $message }}</div>
+            <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
         @enderror
     </div>
 
-    <div class="col-md-6 mb-3">
-        <label for="major_office_id" class="form-label">Top Level School or Major Office</label>
+    <div>
+        <label for="major_office_id" class="hl-label">Top Level School or Major Office</label>
         <select
-            class="form-select @error('major_office_id') is-invalid @enderror"
+            class="hl-select @error('major_office_id') !border-red-500 @enderror"
             id="major_office_id"
             name="major_office_id">
             <option value="">Select office…</option>
@@ -33,21 +33,21 @@
                 <option value="{{ $office->id }}" @selected((string) $selectedMajorOfficeId === (string) $office->id)>{{ $office->name }}</option>
             @endforeach
         </select>
-        <div class="form-text">
+        <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1 mb-0">
             Manage the list in
-            <a href="{{ route('major-offices.index') }}">Major Offices</a>.
-        </div>
+            <a href="{{ route('major-offices.index') }}" class="text-indigo-600 dark:text-indigo-400 hover:underline">Major Offices</a>.
+        </p>
         @error('major_office_id')
-            <div class="invalid-feedback">{{ $message }}</div>
+            <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
         @enderror
     </div>
 </div>
 
-<div class="row">
-    <div class="col-md-6 mb-3">
-        <label for="department_id" class="form-label">Home Department</label>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div>
+        <label for="department_id" class="hl-label">Home Department</label>
         <select
-            class="form-select @error('department_id') is-invalid @enderror"
+            class="hl-select @error('department_id') !border-red-500 @enderror"
             id="department_id"
             name="department_id"
             hx-get="{{ route('departments.nested-options') }}"
@@ -60,19 +60,19 @@
                 <option value="{{ $department->id }}" @selected((string) $selectedDepartmentId === (string) $department->id)>{{ $department->name }}</option>
             @endforeach
         </select>
-        <div class="form-text">
+        <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1 mb-0">
             Manage the list in
-            <a href="{{ route('departments.index') }}">Departments</a>.
-        </div>
+            <a href="{{ route('departments.index') }}" class="text-indigo-600 dark:text-indigo-400 hover:underline">Departments</a>.
+        </p>
         @error('department_id')
-            <div class="invalid-feedback">{{ $message }}</div>
+            <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
         @enderror
     </div>
 
-    <div class="col-md-6 mb-3">
-        <label for="nested_department_id" class="form-label">Nested Department</label>
+    <div>
+        <label for="nested_department_id" class="hl-label">Nested Department</label>
         <select
-            class="form-select @error('nested_department_id') is-invalid @enderror"
+            class="hl-select disabled:opacity-50 disabled:cursor-not-allowed @error('nested_department_id') !border-red-500 @enderror"
             id="nested_department_id"
             name="nested_department_id"
             @disabled(!$selectedDepartmentId)>
@@ -83,30 +83,30 @@
             ])
         </select>
         @error('nested_department_id')
-            <div class="invalid-feedback">{{ $message }}</div>
+            <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
         @enderror
     </div>
 </div>
 
-<div class="row">
-    <div class="col-md-6 mb-3">
-        <label for="client_pi" class="form-label">Client / PI</label>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div>
+        <label for="client_pi" class="hl-label">Client / PI</label>
         <input
             type="text"
-            class="form-control @error('client_pi') is-invalid @enderror"
+            class="hl-input @error('client_pi') !border-red-500 @enderror"
             id="client_pi"
             name="client_pi"
             value="{{ old('client_pi', $project?->client_pi ?? '') }}"
             maxlength="255">
         @error('client_pi')
-            <div class="invalid-feedback">{{ $message }}</div>
+            <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
         @enderror
     </div>
 
-    <div class="col-md-6 mb-3">
-        <label for="client_category" class="form-label">Client Category</label>
+    <div>
+        <label for="client_category" class="hl-label">Client Category</label>
         <select
-            class="form-select @error('client_category') is-invalid @enderror"
+            class="hl-select @error('client_category') !border-red-500 @enderror"
             id="client_category"
             name="client_category">
             <option value="">Select category…</option>
@@ -115,16 +115,16 @@
             @endforeach
         </select>
         @error('client_category')
-            <div class="invalid-feedback">{{ $message }}</div>
+            <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
         @enderror
     </div>
 </div>
 
-<div class="row">
-    <div class="col-md-4 mb-3">
-        <label for="uconn_affiliation" class="form-label">UConn Affiliation</label>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div>
+        <label for="uconn_affiliation" class="hl-label">UConn Affiliation</label>
         <select
-            class="form-select @error('uconn_affiliation') is-invalid @enderror"
+            class="hl-select @error('uconn_affiliation') !border-red-500 @enderror"
             id="uconn_affiliation"
             name="uconn_affiliation">
             <option value="">Select affiliation…</option>
@@ -133,14 +133,14 @@
             @endforeach
         </select>
         @error('uconn_affiliation')
-            <div class="invalid-feedback">{{ $message }}</div>
+            <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
         @enderror
     </div>
 
-    <div class="col-md-4 mb-3">
-        <label for="lane" class="form-label">Lane</label>
+    <div>
+        <label for="lane" class="hl-label">Lane</label>
         <select
-            class="form-select @error('lane') is-invalid @enderror"
+            class="hl-select @error('lane') !border-red-500 @enderror"
             id="lane"
             name="lane">
             <option value="">Select lane…</option>
@@ -149,57 +149,57 @@
             @endforeach
         </select>
         @error('lane')
-            <div class="invalid-feedback">{{ $message }}</div>
+            <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
         @enderror
     </div>
 
-    <div class="col-md-4 mb-3">
-        <label for="sponsor" class="form-label">Sponsor</label>
+    <div>
+        <label for="sponsor" class="hl-label">Sponsor</label>
         <input
             type="text"
-            class="form-control @error('sponsor') is-invalid @enderror"
+            class="hl-input @error('sponsor') !border-red-500 @enderror"
             id="sponsor"
             name="sponsor"
             value="{{ old('sponsor', $project?->sponsor ?? '') }}"
             maxlength="255">
         @error('sponsor')
-            <div class="invalid-feedback">{{ $message }}</div>
+            <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
         @enderror
     </div>
 
-    <div class="col-md-4 mb-3">
-        <label for="grant_value" class="form-label">Grant Value</label>
-        <div class="input-group">
-            <span class="input-group-text">$</span>
+    <div>
+        <label for="grant_value" class="hl-label">Grant Value</label>
+        <div class="flex items-stretch">
+            <span class="inline-flex items-center px-2.5 rounded-l-md border border-r-0 border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs font-medium text-zinc-500 dark:text-zinc-400">$</span>
             <input
                 type="number"
                 step="0.01"
                 min="0"
-                class="form-control @error('grant_value') is-invalid @enderror"
+                class="hl-input !rounded-l-none tabular-nums @error('grant_value') !border-red-500 @enderror"
                 id="grant_value"
                 name="grant_value"
                 value="{{ old('grant_value', $project?->grant_value ?? '') }}"
                 placeholder="Optional amount">
         </div>
         @error('grant_value')
-            <div class="invalid-feedback d-block">{{ $message }}</div>
+            <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
         @enderror
     </div>
 
-    <div class="col-md-4 mb-3">
-        <label class="form-label d-block">Grant</label>
-        <div class="form-check mt-2">
+    <div class="flex flex-col justify-center">
+        <span class="hl-label">Grant</span>
+        <label class="inline-flex items-center gap-2 mt-1 cursor-pointer" for="has_grant">
             <input
                 type="checkbox"
-                class="form-check-input @error('has_grant') is-invalid @enderror"
+                class="rounded border-zinc-300 dark:border-zinc-700 text-indigo-600 focus:ring-indigo-500"
                 id="has_grant"
                 name="has_grant"
                 value="1"
                 @checked(old('has_grant', $project?->has_grant))>
-            <label class="form-check-label" for="has_grant">Has a grant</label>
-            @error('has_grant')
-                <div class="invalid-feedback d-block">{{ $message }}</div>
-            @enderror
-        </div>
+            <span class="text-sm text-zinc-800 dark:text-zinc-200">Has a grant</span>
+        </label>
+        @error('has_grant')
+            <p class="text-xs text-red-600 dark:text-red-400 mt-1 mb-0">{{ $message }}</p>
+        @enderror
     </div>
 </div>

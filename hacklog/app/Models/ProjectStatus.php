@@ -53,11 +53,27 @@ class ProjectStatus extends Model
     public function textColor(): string
     {
         $hex = ltrim($this->color, '#');
-        $red = hexdec(substr($hex, 0, 2));
-        $green = hexdec(substr($hex, 2, 2));
-        $blue = hexdec(substr($hex, 4, 2));
-        $luminance = (($red * 299) + ($green * 587) + ($blue * 114)) / 1000;
+        if (strlen($hex) === 3) {
+            $hex = $hex[0].$hex[0].$hex[1].$hex[1].$hex[2].$hex[2];
+        }
+        if (strlen($hex) !== 6) {
+            return '#18181b';
+        }
 
-        return $luminance > 165 ? '#212529' : '#ffffff';
+        $channels = [
+            hexdec(substr($hex, 0, 2)) / 255,
+            hexdec(substr($hex, 2, 2)) / 255,
+            hexdec(substr($hex, 4, 2)) / 255,
+        ];
+
+        $linear = array_map(
+            fn (float $c): float => $c <= 0.03928 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4,
+            $channels
+        );
+
+        // WCAG 2.1 relative luminance; 0.179 is the equal-contrast crossover between dark and white text.
+        $luminance = (0.2126 * $linear[0]) + (0.7152 * $linear[1]) + (0.0722 * $linear[2]);
+
+        return $luminance > 0.179 ? '#18181b' : '#ffffff';
     }
 }
