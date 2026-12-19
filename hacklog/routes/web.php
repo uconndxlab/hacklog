@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AboutController;
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\ColumnController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
@@ -61,6 +62,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/schedule', [ScheduleController::class, 'index'])->name('schedule.index');
     Route::get('/timeline', [TimelineController::class, 'index'])->name('timeline.index');
     Route::get('/team', [TeamDashboardController::class, 'index'])->name('team.dashboard');
+    Route::get('/tokens', [ApiTokenController::class, 'index'])->name('tokens.index');
+    Route::post('/tokens', [ApiTokenController::class, 'store'])->name('tokens.store');
+    Route::delete('/tokens/{tokenId}', [ApiTokenController::class, 'destroy'])->name('tokens.destroy');
 
     // Admin-only: User management and task cleanup
     Route::middleware('admin')->group(function () {

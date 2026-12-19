@@ -328,6 +328,16 @@
                 </button>
 
                 @auth
+                    <a href="{{ route('tokens.index') }}"
+                       class="hl-nav-item {{ request()->routeIs('tokens.*') ? 'is-active' : '' }}"
+                       title="API Tokens">
+                        <svg class="hl-nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="7.25" cy="10" r="3.5"/>
+                            <path d="M10.75 10H17M14.25 10v2.5M16.5 10v1.75"/>
+                        </svg>
+                        <span class="hl-sidebar-label truncate">API Tokens</span>
+                    </a>
+
                     <div class="hl-sidebar-footer-row px-1.5 py-1">
                         <div class="flex items-center gap-2 min-w-0">
                             <span class="hl-user-avatar" title="{{ Auth::user()->name }}">{{ $userInitials }}</span>
