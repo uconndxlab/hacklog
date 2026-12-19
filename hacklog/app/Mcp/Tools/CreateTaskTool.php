@@ -6,6 +6,7 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\TaskActivity;
 use App\Models\User;
+use App\Services\ProjectSlackNotificationService;
 use Carbon\Carbon;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
@@ -138,6 +139,8 @@ class CreateTaskTool extends Tool
             $task->users()->sync($validAssigneeIds);
             TaskActivity::log($task->id, $user->id, 'assignees_changed', ['added' => $validAssigneeIds]);
         }
+
+        app(ProjectSlackNotificationService::class)->queueTaskCreated($task);
 
         $task->load(['column', 'phase', 'users']);
 

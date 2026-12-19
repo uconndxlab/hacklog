@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Jobs\ProcessProjectIntakeJob;
+use App\Jobs\SendProjectSlackTaskSummaryJob;
 use App\Mcp\Servers\HacklogServer;
 use App\Mcp\Tools\ClaimTaskTool;
 use App\Mcp\Tools\CreateTaskTool;
@@ -329,5 +330,81 @@ class McpServerTest extends TestCase
                 'input_text' => 'Client trying to submit AI intake text here.',
             ])
             ->assertHasErrors();
+    }
+
+    public function test_mcp_task_mutations_dispatch_slack_summary_job_when_webhook_is_configured(): void
+    {
+        Queue::fake();
+
+        $team = User::factory()->create(['role' => User::ROLE_TEAM, 'active' => true]);
+
+        // 1. CreateTaskTool
+        $createProject = Project::create([
+            'name' => 'Slack Create Project',
+            'status' => Project::STATUS_ACTIVE,
+            'slack_webhook_url' => 'https://hooks.slack.com/services/T1/B1/mcp-create',
+        ]);
+        $createProject->columns()->create(['name' => 'Backlog', 'position' => 0]);
+
+        HacklogServer::actingAs($team)
+            ->tool(CreateTaskTool::class, [
+                'project_id' => $createProject->id,
+                'title' => 'MCP created task',
+            ])
+            ->assertOk();
+
+        Queue::assertPushed(
+            SendProjectSlackTaskSummaryJob::class,
+            fn (SendProjectSlackTaskSummaryJob $job): bool => $job->projectId === $createProject->id
+        );
+
+        // 2. UpdateTaskTool
+        $updateProject = Project::create([
+            'name' => 'Slack Update Project',
+            'status' => Project::STATUS_ACTIVE,
+            'slack_webhook_url' => 'https://hooks.slack.com/services/T1/B1/mcp-update',
+        ]);
+        $updateColumn = $updateProject->columns()->create(['name' => 'Backlog', 'position' => 0]);
+        $updateTask = $updateColumn->tasks()->create([
+            'title' => 'Task to update',
+            'status' => 'planned',
+            'position' => 0,
+        ]);
+
+        HacklogServer::actingAs($team)
+            ->tool(UpdateTaskTool::class, [
+                'task_id' => $updateTask->id,
+                'status' => 'active',
+            ])
+            ->assertOk();
+
+        Queue::assertPushed(
+            SendProjectSlackTaskSummaryJob::class,
+            fn (SendProjectSlackTaskSummaryJob $job): bool => $job->projectId === $updateProject->id
+        );
+
+        // 3. ClaimTaskTool
+        $claimProject = Project::create([
+            'name' => 'Slack Claim Project',
+            'status' => Project::STATUS_ACTIVE,
+            'slack_webhook_url' => 'https://hooks.slack.com/services/T1/B1/mcp-claim',
+        ]);
+        $claimColumn = $claimProject->columns()->create(['name' => 'Backlog', 'position' => 0]);
+        $claimTask = $claimColumn->tasks()->create([
+            'title' => 'Task to claim',
+            'status' => 'planned',
+            'position' => 0,
+        ]);
+
+        HacklogServer::actingAs($team)
+            ->tool(ClaimTaskTool::class, [
+                'task_id' => $claimTask->id,
+            ])
+            ->assertOk();
+
+        Queue::assertPushed(
+            SendProjectSlackTaskSummaryJob::class,
+            fn (SendProjectSlackTaskSummaryJob $job): bool => $job->projectId === $claimProject->id
+        );
     }
 }

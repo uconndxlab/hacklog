@@ -6,6 +6,7 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\TaskActivity;
 use App\Models\User;
+use App\Services\ProjectSlackNotificationService;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
@@ -55,6 +56,8 @@ class ClaimTaskTool extends Tool
         $task->save();
 
         TaskActivity::log($task->id, $user->id, 'assignees_changed', ['added' => [$user->id]]);
+
+        app(ProjectSlackNotificationService::class)->queueTaskUpdated($task);
 
         $task->load('users');
 
