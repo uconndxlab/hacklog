@@ -21,7 +21,7 @@
                     All Phases
                 @endif
             </button>
-            <ul class="dropdown-menu dropdown-menu-end">
+            <ul class="dropdown-menu">
                 <li><a class="dropdown-item {{ !request('phase') ? 'active' : '' }}" href="{{ route('projects.board', $project) }}">All Phases</a></li>
                 <li><hr class="dropdown-divider"></li>
                 @foreach($phases as $phase)
@@ -64,7 +64,7 @@
             <button class="hl-btn hl-btn-sm dropdown-toggle {{ $assigned ? 'hl-btn-primary' : 'hl-btn-secondary' }}" type="button" data-bs-toggle="dropdown" aria-label="Filter by assignee">
                 {{ $assignedLabel }}
             </button>
-            <ul class="dropdown-menu dropdown-menu-end">
+            <ul class="dropdown-menu">
                 <li><a class="dropdown-item {{ !request('assigned') ? 'active' : '' }}"
                        href="{{ request()->fullUrlWithQuery(['assigned' => null]) }}">All Tasks</a></li>
                 <li><a class="dropdown-item {{ request('assigned') === 'me' ? 'active' : '' }}"
@@ -92,7 +92,7 @@
                 @else Priority
                 @endif
             </button>
-            <ul class="dropdown-menu dropdown-menu-end">
+            <ul class="dropdown-menu">
                 <li><a class="dropdown-item {{ !request('priority') ? 'active' : '' }}" href="{{ request()->fullUrlWithQuery(['priority' => null]) }}">All Priorities</a></li>
                 <li><hr class="dropdown-divider"></li>
                 <li><a class="dropdown-item {{ request('priority') === 'high'   ? 'active' : '' }}" href="{{ request()->fullUrlWithQuery(['priority' => 'high']) }}">↑ High</a></li>
@@ -106,7 +106,7 @@
             <button class="hl-btn hl-btn-sm dropdown-toggle {{ request('weight') ? 'hl-btn-primary active' : 'hl-btn-secondary' }}" type="button" data-bs-toggle="dropdown" aria-label="Filter by weight">
                 {{ request('weight') ? strtoupper(request('weight')) : 'Weight' }}
             </button>
-            <ul class="dropdown-menu dropdown-menu-end">
+            <ul class="dropdown-menu">
                 <li><a class="dropdown-item {{ !request('weight') ? 'active' : '' }}" href="{{ request()->fullUrlWithQuery(['weight' => null]) }}">All Weights</a></li>
                 <li><hr class="dropdown-divider"></li>
                 @foreach(['xs' => 'XS – trivial', 's' => 'S – small', 'm' => 'M – medium', 'l' => 'L – large', 'xl' => 'XL – heavy'] as $val => $label)
