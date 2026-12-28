@@ -30,6 +30,7 @@ class UserProfileController extends Controller
         // Get all currently assigned tasks (active: open or in_progress)
         $activeTasks = $user->tasks()
             ->whereIn('status', ['planned', 'active'])
+            ->whereHas('column.project')
             ->with(['phase', 'column.project'])
             ->get();
 
@@ -64,10 +65,10 @@ class UserProfileController extends Controller
         // ===== ACTIVITY FOOTPRINT (all-time) =====
         
         // Total tasks ever assigned
-        $totalTasksAssigned = $user->tasks()->count();
+        $allUserTasks = $user->tasks()->whereHas('column.project')->get();
+        $totalTasksAssigned = $allUserTasks->count();
 
         // Breakdown by status
-        $allUserTasks = $user->tasks()->get();
         $tasksPlanned = $allUserTasks->where('status', 'planned')->count();
         $tasksActive = $allUserTasks->where('status', 'active')->count();
         $tasksCompleted = $allUserTasks->where('status', 'completed')->count();
@@ -75,44 +76,54 @@ class UserProfileController extends Controller
         // Total distinct projects assigned across lifetime
         $distinctProjectsLifetime = DB::table('tasks')
             ->join('columns', 'tasks.column_id', '=', 'columns.id')
+            ->join('projects', 'columns.project_id', '=', 'projects.id')
             ->join('task_user', 'tasks.id', '=', 'task_user.task_id')
             ->where('task_user.user_id', $user->id)
+            ->whereNull('projects.deleted_at')
             ->distinct()
             ->count('columns.project_id');
 
         // Total comments made
-        $totalCommentsMade = TaskComment::where('user_id', $user->id)->count();
+        $totalCommentsMade = TaskComment::where('user_id', $user->id)
+            ->whereHas('task.column.project')
+            ->count();
 
         // Total tasks created
-        $totalTasksCreated = Task::where('created_by', $user->id)->count();
+        $totalTasksCreated = Task::where('created_by', $user->id)
+            ->whereHas('column.project')
+            ->count();
 
         // ===== ACTIVITY SNAPSHOT (last 30 days) =====
         
         // Tasks created in last 30 days
         $tasksCreatedLast30 = Task::where('created_by', $user->id)
             ->where('created_at', '>=', $last30Days)
+            ->whereHas('column.project')
             ->count();
 
         // Tasks updated in last 30 days (where user updated them)
         $tasksUpdatedLast30 = Task::where('updated_by', $user->id)
             ->where('updated_at', '>=', $last30Days)
+            ->whereHas('column.project')
             ->count();
 
         // Comments posted in last 30 days
         $commentsPostedLast30 = TaskComment::where('user_id', $user->id)
             ->where('created_at', '>=', $last30Days)
+            ->whereHas('task.column.project')
             ->count();
 
         // Tasks completed in last 30 days
         $tasksCompletedLast30 = $user->tasks()
             ->where('status', 'completed')
             ->where('tasks.updated_at', '>=', $last30Days)
+            ->whereHas('column.project')
             ->count();
 
         // ===== CHART DATA =====
 
         // A) Status Breakdown Donut (all currently assigned tasks, not just active)
-        $allAssignedTasks = $user->tasks()->get();
+        $allAssignedTasks = $allUserTasks;
         $statusBreakdown = [
             'open' => $allAssignedTasks->where('status', 'planned')->count(),
             'in_progress' => $allAssignedTasks->where('status', 'active')->count(),
@@ -153,6 +164,7 @@ class UserProfileController extends Controller
         // Get project activities
         $projectActivities = ProjectActivity::where('user_id', $user->id)
             ->where('created_at', '>=', $last30Days)
+            ->whereHas('project')
             ->with('project')
             ->get()
             ->map(function ($activity) {
@@ -163,6 +175,7 @@ class UserProfileController extends Controller
         // Get task activities
         $taskActivities = TaskActivity::where('user_id', $user->id)
             ->where('created_at', '>=', $last30Days)
+            ->whereHas('task.column.project')
             ->with(['task.column.project', 'task.phase'])
             ->get()
             ->map(function ($activity) {
@@ -173,6 +186,7 @@ class UserProfileController extends Controller
         // Get task comments
         $taskComments = TaskComment::where('user_id', $user->id)
             ->where('created_at', '>=', $last30Days)
+            ->whereHas('task.column.project')
             ->with(['task.column.project', 'task.phase'])
             ->get()
             ->map(function ($comment) {
@@ -183,6 +197,7 @@ class UserProfileController extends Controller
         // Get tasks created by user
         $tasksCreatedByUser = Task::where('created_by', $user->id)
             ->where('created_at', '>=', $last30Days)
+            ->whereHas('column.project')
             ->with(['column.project', 'phase'])
             ->get()
             ->map(function ($task) {

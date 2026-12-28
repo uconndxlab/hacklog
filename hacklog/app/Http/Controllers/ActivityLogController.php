@@ -41,16 +41,19 @@ class ActivityLogController extends Controller
 
         // Build project activities query
         $projectActivitiesQuery = ProjectActivity::select('id', 'project_id', 'user_id', 'action', 'metadata', 'created_at', DB::raw("'project' as type"))
+            ->whereHas('project')
             ->whereBetween('created_at', [$filterStart, $filterEnd])
             ->orderBy('created_at', 'desc');
 
         // Build task activities query
         $taskActivitiesQuery = TaskActivity::select('id', 'task_id', 'user_id', 'action', 'metadata', 'created_at', DB::raw("'task' as type"))
+            ->whereHas('task.column.project')
             ->whereBetween('created_at', [$filterStart, $filterEnd])
             ->orderBy('created_at', 'desc');
 
         // Build task comments query
         $taskCommentsQuery = TaskComment::select('id', 'task_id', 'user_id', 'body', 'created_at', DB::raw("'comment' as type"))
+            ->whereHas('task.column.project')
             ->whereBetween('created_at', [$filterStart, $filterEnd])
             ->orderBy('created_at', 'desc');
 
@@ -186,6 +189,7 @@ class ActivityLogController extends Controller
         $newTaskActivities = collect([]);
         if (!$request->filled('type') || $request->input('type') == '' || $request->input('type') === 'task') {
             $newTasksQuery = Task::whereBetween('created_at', [$filterStart, $filterEnd])
+                ->whereHas('column.project')
                 ->with(['column.project', 'phase', 'creator']); // Load relationships
 
             // Apply project filter

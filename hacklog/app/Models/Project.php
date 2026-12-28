@@ -7,12 +7,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Scout\Searchable;
 
 class Project extends Model
 {
-    use Searchable;
+    use Searchable, SoftDeletes;
     const STATUS_PLANNING = 'planning';
 
     const STATUS_ACTIVE = 'active';
