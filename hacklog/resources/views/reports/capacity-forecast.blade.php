@@ -181,10 +181,10 @@
                                 };
                             @endphp
 
-                            <td class="px-2 py-2 text-center">
+                            <td class="relative p-0 text-center h-20">
 
                                 <button type="button"
-                                        class="capacity-cell w-full rounded-lg px-3 py-2 {{ $cellClass }}"
+                                        class="capacity-cell absolute inset-0 w-full h-full rounded-lg px-3 py-2 {{ $cellClass }} cursor-pointer transition-all hover:brightness-95 dark:hover:brightness-125 focus-visible:ring-2 focus-visible:ring-indigo-400"
                                         data-user="{{ $row['user']->name }}"
                                         data-week="{{ $weeks[$i]['label'] }}"
                                         data-hours="{{ $cell['hours'] === null ? 'Not forecasted' : $cell['hours'].' hours' }}"
@@ -206,12 +206,12 @@
 
                         @endforeach
 
-                        <td class="px-4 py-3 text-center">
+                        <td class="relative px-4 py-3 text-center">
 
                             @if($row['overdue_count'] > 0)
 
                                 <button type="button"
-                                        class="capacity-cell text-red-600 dark:text-red-400 font-semibold"
+                                        class="capacity-cell absolute inset-0 w-full h-full rounded-lg bg-red-50 hover:bg-red-100 dark:bg-red-950/30 dark:hover:bg-red-900/50 text-red-600 dark:text-red-400 font-semibold cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-red-400"
                                         data-user="{{ $row['user']->name }}"
                                         data-week="Overdue tasks"
                                         data-hours="Excluded from weekly workload"
