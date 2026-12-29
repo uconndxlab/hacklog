@@ -194,8 +194,12 @@ class ReportController extends Controller
     ];
 
     public function workload(Request $request): View
-    {
-        $by = $request->query('by', self::WORKLOAD_BY_ASSIGNMENTS);
+{
+    if ($request->query('by') === 'forecast') {
+        return app(TeamCapacityForecastController::class)->index($request);
+    }
+
+    $by = $request->query('by', self::WORKLOAD_BY_ASSIGNMENTS);
         if (! in_array($by, [self::WORKLOAD_BY_ASSIGNMENTS, self::WORKLOAD_BY_TEAM, self::WORKLOAD_BY_LEADER], true)) {
             $by = self::WORKLOAD_BY_ASSIGNMENTS;
         }

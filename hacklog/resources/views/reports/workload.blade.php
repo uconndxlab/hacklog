@@ -50,7 +50,11 @@
         </a>
         <a class="{{ $segBase }} {{ $byLeader ? $segActive : $segInactive }}"
            href="{{ route('reports.workload', $workloadQuery(['by' => \App\Http\Controllers\ReportController::WORKLOAD_BY_LEADER])) }}">
-            By project leader
+                       By project leader
+        </a>
+        <a class="{{ $segBase }} {{ $segInactive }}"
+           href="{{ route('reports.workload', ['by' => 'forecast']) }}">
+            By capacity forecast
         </a>
     </nav>
 

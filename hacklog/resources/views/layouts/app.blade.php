@@ -148,6 +148,19 @@
                                 <span class="hl-sidebar-label truncate">Schedule</span>
                             </a>
                         </li>
+                        @if(Auth::check() && Auth::user()->isActive())
+    <li>
+        <a href="{{ route('time-forecast.index') }}"
+           class="hl-nav-item {{ request()->routeIs('time-forecast.*') ? 'is-active' : '' }}"
+           title="My Time Forecast">
+            <svg class="hl-nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="10" cy="10" r="7"/>
+                <path d="M10 6v4l3 2"/>
+            </svg>
+            <span class="hl-sidebar-label truncate">My Time Forecast</span>
+        </a>
+    </li>
+@endif
                         <li>
                             <a href="{{ route('timeline.index') }}"
                                class="hl-nav-item {{ request()->routeIs('timeline.*') ? 'is-active' : '' }}"
