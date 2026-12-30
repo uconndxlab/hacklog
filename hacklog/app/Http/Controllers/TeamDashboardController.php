@@ -24,45 +24,48 @@ class TeamDashboardController extends Controller
             : Carbon::today()->addDays(30)->endOfDay();
 
         // Parse sort option (default: alphabetical by name)
+        $allowedSorts = [
+            'name',
+            'total_tasks_desc',
+            'total_tasks_asc',
+            'overdue_tasks_desc',
+            'overdue_tasks_asc',
+        ];
         $sort = $request->input('sort', 'name');
-        if (!in_array($sort, ['name', 'total_tasks', 'overdue_tasks'], true)) {
+        if (!in_array($sort, $allowedSorts, true)) {
             $sort = 'name';
         }
 
-        // Exclude clients by default unless explicitly included
-        $includeClients = $request->boolean('include_clients');
-
-        // Get all active team members (exclude clients by default)
-        $usersQuery = User::where('active', true);
-
-        if (!$includeClients) {
-            $usersQuery->where('role', '!=', User::ROLE_CLIENT);
-        }
-
-        $users = $usersQuery->orderBy('name')->get();
+        // Get all active team members (always exclude clients)
+        $users = User::where('active', true)
+            ->where('role', '!=', User::ROLE_CLIENT)
+            ->orderBy('name')
+            ->get();
 
         // Build metrics for each user
         $teamMetrics = $users->map(function ($user) use ($startDate, $endDate) {
             return $this->buildUserMetrics($user, $startDate, $endDate);
         });
 
-        if ($sort === 'total_tasks') {
-            $teamMetrics = $teamMetrics->sort(function ($a, $b) {
-                $cmp = $b['summary']['total_tasks'] <=> $a['summary']['total_tasks'];
+        if ($sort === 'total_tasks_desc' || $sort === 'total_tasks_asc') {
+            $direction = $sort === 'total_tasks_desc' ? -1 : 1;
+            $teamMetrics = $teamMetrics->sort(function ($a, $b) use ($direction) {
+                $cmp = ($a['summary']['total_tasks'] <=> $b['summary']['total_tasks']) * $direction;
                 if ($cmp !== 0) {
                     return $cmp;
                 }
 
                 return strcasecmp($a['user']->name, $b['user']->name);
             })->values();
-        } elseif ($sort === 'overdue_tasks') {
-            $teamMetrics = $teamMetrics->sort(function ($a, $b) {
-                $cmp = $b['due_pressure']['overdue'] <=> $a['due_pressure']['overdue'];
+        } elseif ($sort === 'overdue_tasks_desc' || $sort === 'overdue_tasks_asc') {
+            $direction = $sort === 'overdue_tasks_desc' ? -1 : 1;
+            $teamMetrics = $teamMetrics->sort(function ($a, $b) use ($direction) {
+                $cmp = ($a['due_pressure']['overdue'] <=> $b['due_pressure']['overdue']) * $direction;
                 if ($cmp !== 0) {
                     return $cmp;
                 }
 
-                $cmp = $b['summary']['total_tasks'] <=> $a['summary']['total_tasks'];
+                $cmp = ($a['summary']['total_tasks'] <=> $b['summary']['total_tasks']) * $direction;
                 if ($cmp !== 0) {
                     return $cmp;
                 }
@@ -76,7 +79,6 @@ class TeamDashboardController extends Controller
             'startDate' => $startDate->format('Y-m-d'),
             'endDate' => $endDate->format('Y-m-d'),
             'sort' => $sort,
-            'includeClients' => $includeClients,
         ]);
     }
 

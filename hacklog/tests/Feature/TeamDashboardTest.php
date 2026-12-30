@@ -12,7 +12,7 @@ class TeamDashboardTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_team_dashboard_excludes_clients_by_default_and_can_include_them(): void
+    public function test_team_dashboard_always_excludes_clients(): void
     {
         $viewer = User::factory()->create([
             'name' => 'Alex Team',
@@ -24,27 +24,18 @@ class TeamDashboardTest extends TestCase
             'role' => User::ROLE_CLIENT,
             'active' => true,
         ]);
-        $inactiveClient = User::factory()->create([
-            'name' => 'Inactive Client',
-            'role' => User::ROLE_CLIENT,
-            'active' => false,
-        ]);
 
-        // Default excludes clients
         $this->actingAs($viewer)
             ->get(route('team.dashboard'))
             ->assertOk()
             ->assertSee($viewer->name)
-            ->assertDontSee($client->name)
-            ->assertDontSee($inactiveClient->name);
+            ->assertDontSee($client->name);
 
-        // Opting in includes active clients only
         $this->actingAs($viewer)
             ->get(route('team.dashboard', ['include_clients' => '1']))
             ->assertOk()
             ->assertSee($viewer->name)
-            ->assertSee($client->name)
-            ->assertDontSee($inactiveClient->name);
+            ->assertDontSee($client->name);
     }
 
     public function test_team_dashboard_sorts_by_total_tasks_and_overdue_tasks(): void
@@ -112,17 +103,29 @@ class TeamDashboardTest extends TestCase
             ->assertOk()
             ->assertSeeInOrder(['Alice', 'Bob', 'Charlie']);
 
-        // Sort by total_tasks (desc): Bob (3), Charlie (2), Alice (1)
+        // Sort by total_tasks_desc: Bob (3), Charlie (2), Alice (1)
         $this->actingAs($alice)
-            ->get(route('team.dashboard', ['sort' => 'total_tasks']))
+            ->get(route('team.dashboard', ['sort' => 'total_tasks_desc']))
             ->assertOk()
             ->assertSeeInOrder(['Bob', 'Charlie', 'Alice']);
 
-        // Sort by overdue_tasks (desc): Charlie (2), Bob (1), Alice (0)
+        // Sort by total_tasks_asc: Alice (1), Charlie (2), Bob (3)
         $this->actingAs($alice)
-            ->get(route('team.dashboard', ['sort' => 'overdue_tasks']))
+            ->get(route('team.dashboard', ['sort' => 'total_tasks_asc']))
+            ->assertOk()
+            ->assertSeeInOrder(['Alice', 'Charlie', 'Bob']);
+
+        // Sort by overdue_tasks_desc: Charlie (2), Bob (1), Alice (0)
+        $this->actingAs($alice)
+            ->get(route('team.dashboard', ['sort' => 'overdue_tasks_desc']))
             ->assertOk()
             ->assertSeeInOrder(['Charlie', 'Bob', 'Alice']);
+
+        // Sort by overdue_tasks_asc: Alice (0), Bob (1), Charlie (2)
+        $this->actingAs($alice)
+            ->get(route('team.dashboard', ['sort' => 'overdue_tasks_asc']))
+            ->assertOk()
+            ->assertSeeInOrder(['Alice', 'Bob', 'Charlie']);
 
         // Invalid sort falls back to name (A-Z)
         $this->actingAs($alice)

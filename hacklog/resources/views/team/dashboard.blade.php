@@ -55,7 +55,7 @@
 
     <!-- Filters & Sorting -->
     <div class="hl-card p-4 mb-6">
-        <form method="GET" action="{{ url('/team') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+        <form method="GET" action="{{ url('/team') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
             <div>
                 <label for="start_date" class="hl-label !text-xs">Start Date</label>
                 <input type="date" class="hl-input !py-1.5 !text-xs" id="start_date" name="start_date" value="{{ $startDate }}">
@@ -68,19 +68,11 @@
                 <label for="sort" class="hl-label !text-xs">Sort By</label>
                 <select class="hl-select !py-1.5 !text-xs" id="sort" name="sort" onchange="this.form.submit()">
                     <option value="name" @selected($sort === 'name')>Name (A–Z)</option>
-                    <option value="total_tasks" @selected($sort === 'total_tasks')>Total Tasks</option>
-                    <option value="overdue_tasks" @selected($sort === 'overdue_tasks')>Overdue Tasks</option>
+                    <option value="total_tasks_desc" @selected($sort === 'total_tasks_desc')>Total Tasks (High to Low)</option>
+                    <option value="total_tasks_asc" @selected($sort === 'total_tasks_asc')>Total Tasks (Low to High)</option>
+                    <option value="overdue_tasks_desc" @selected($sort === 'overdue_tasks_desc')>Overdue Tasks (High to Low)</option>
+                    <option value="overdue_tasks_asc" @selected($sort === 'overdue_tasks_asc')>Overdue Tasks (Low to High)</option>
                 </select>
-            </div>
-            <div class="flex items-center gap-2 pb-1.5">
-                <input type="checkbox"
-                       class="h-4 w-4 rounded border-zinc-300 dark:border-zinc-700 text-indigo-600 focus:ring-indigo-500 dark:bg-zinc-900"
-                       id="include_clients"
-                       name="include_clients"
-                       value="1"
-                       @checked($includeClients)
-                       onchange="this.form.submit()">
-                <label for="include_clients" class="text-xs font-medium text-zinc-700 dark:text-zinc-300 m-0 cursor-pointer select-none">Include clients</label>
             </div>
             <div class="flex items-center gap-2">
                 <button type="submit" class="hl-btn hl-btn-primary hl-btn-sm">Apply Filter</button>
@@ -101,12 +93,7 @@
                     <div class="flex items-center gap-2.5 min-w-0">
                         <span class="hl-user-avatar">{{ $initials }}</span>
                         <div class="min-w-0">
-                            <div class="flex items-center gap-2 min-w-0">
-                                <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100 m-0 truncate">{{ $metrics['user']->name }}</h2>
-                                @if ($metrics['user']->isClient())
-                                    <span class="hl-badge hl-badge-zinc shrink-0">Client</span>
-                                @endif
-                            </div>
+                            <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100 m-0 truncate">{{ $metrics['user']->name }}</h2>
                             <div class="text-xs text-zinc-500 dark:text-zinc-400 truncate">{{ $metrics['user']->email }}</div>
                         </div>
                     </div>
