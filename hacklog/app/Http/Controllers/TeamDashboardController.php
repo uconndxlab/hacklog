@@ -23,21 +23,60 @@ class TeamDashboardController extends Controller
             ? Carbon::parse($request->input('end_date'))->endOfDay() 
             : Carbon::today()->addDays(30)->endOfDay();
 
-        // Get all active team members (exclude clients)
-        $users = User::where('active', true)
-            ->where('role', '!=', 'client')
-            ->orderBy('name')
-            ->get();
+        // Parse sort option (default: alphabetical by name)
+        $sort = $request->input('sort', 'name');
+        if (!in_array($sort, ['name', 'total_tasks', 'overdue_tasks'], true)) {
+            $sort = 'name';
+        }
+
+        // Exclude clients by default unless explicitly included
+        $includeClients = $request->boolean('include_clients');
+
+        // Get all active team members (exclude clients by default)
+        $usersQuery = User::where('active', true);
+
+        if (!$includeClients) {
+            $usersQuery->where('role', '!=', User::ROLE_CLIENT);
+        }
+
+        $users = $usersQuery->orderBy('name')->get();
 
         // Build metrics for each user
         $teamMetrics = $users->map(function ($user) use ($startDate, $endDate) {
             return $this->buildUserMetrics($user, $startDate, $endDate);
         });
 
+        if ($sort === 'total_tasks') {
+            $teamMetrics = $teamMetrics->sort(function ($a, $b) {
+                $cmp = $b['summary']['total_tasks'] <=> $a['summary']['total_tasks'];
+                if ($cmp !== 0) {
+                    return $cmp;
+                }
+
+                return strcasecmp($a['user']->name, $b['user']->name);
+            })->values();
+        } elseif ($sort === 'overdue_tasks') {
+            $teamMetrics = $teamMetrics->sort(function ($a, $b) {
+                $cmp = $b['due_pressure']['overdue'] <=> $a['due_pressure']['overdue'];
+                if ($cmp !== 0) {
+                    return $cmp;
+                }
+
+                $cmp = $b['summary']['total_tasks'] <=> $a['summary']['total_tasks'];
+                if ($cmp !== 0) {
+                    return $cmp;
+                }
+
+                return strcasecmp($a['user']->name, $b['user']->name);
+            })->values();
+        }
+
         return view('team.dashboard', [
             'teamMetrics' => $teamMetrics,
             'startDate' => $startDate->format('Y-m-d'),
             'endDate' => $endDate->format('Y-m-d'),
+            'sort' => $sort,
+            'includeClients' => $includeClients,
         ]);
     }
 
