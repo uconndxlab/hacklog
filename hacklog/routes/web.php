@@ -22,6 +22,7 @@ use App\Http\Controllers\TagController;
 use App\Http\Controllers\TaskAttachmentController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TeamDashboardController;
+use App\Http\Controllers\TimeForecastController;
 use App\Http\Controllers\TimelineController;
 use App\Http\Controllers\UserProfileController;
 use App\Http\Controllers\UsersController;
@@ -53,6 +54,14 @@ Route::get('/', function () {
 
 // Protected application routes
 Route::middleware('auth')->group(function () {
+
+    // Personal Time Forecast
+    Route::get('/my-time-forecast', [TimeForecastController::class, 'index'])
+        ->name('time-forecast.index');
+
+    Route::post('/my-time-forecast', [TimeForecastController::class, 'update'])
+        ->name('time-forecast.update');
+
     Route::get('/search', SearchController::class)->name('search.global');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/dashboard/preferences', [DashboardController::class, 'savePreference'])->name('dashboard.preferences');
@@ -143,7 +152,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('projects.columns', ColumnController::class)->except(['show']);
     Route::resource('projects.resources', ProjectResourceController::class)->except(['show']);
     Route::post('projects/{project}/resources/temp-trix-upload', [ProjectResourceController::class, 'uploadForTrixTemporary'])->name('projects.resources.trix-temp');
-    Route::post('projects/{project}/resources/{resource}/trix-upload', [ProjectResourceController::class, 'uploadForTrix'])->name('projects.resources.trix');
+    Route::post('projects/{project}/resources/{resource}/trix-upload', [ProjectResourceController::class, 'uploadForTrix'])->name('projects.resources.trix-upload');
     Route::post('projects/{project}/resources/{resource}/move-up', [ProjectResourceController::class, 'moveUp'])
         ->name('projects.resources.move-up');
     Route::post('projects/{project}/resources/{resource}/move-down', [ProjectResourceController::class, 'moveDown'])
