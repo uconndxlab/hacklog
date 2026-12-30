@@ -148,7 +148,7 @@
                                 <span class="hl-sidebar-label truncate">Schedule</span>
                             </a>
                         </li>
-                        @if(Auth::check() && Auth::user()->isActive())
+                        @if(Auth::check() && Auth::user()->isActive() && !Auth::user()->isClient())
     <li>
         <a href="{{ route('time-forecast.index') }}"
            class="hl-nav-item {{ request()->routeIs('time-forecast.*') ? 'is-active' : '' }}"

@@ -12,7 +12,7 @@ class TimeForecastController extends Controller
     {
         $user = $request->user();
 
-        abort_unless($user->isActive(), 403);
+        abort_unless($user->isActive() && ! $user->isClient(), 403);
 
         $currentWeek = CarbonImmutable::today()
             ->startOfWeek(CarbonImmutable::MONDAY);
@@ -35,7 +35,7 @@ class TimeForecastController extends Controller
     {
         $user = $request->user();
 
-        abort_unless($user->isActive(), 403);
+        abort_unless($user->isActive() && ! $user->isClient(), 403);
 
         $currentWeek = CarbonImmutable::today()
             ->startOfWeek(CarbonImmutable::MONDAY);

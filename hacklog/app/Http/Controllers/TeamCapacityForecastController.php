@@ -40,6 +40,7 @@ class TeamCapacityForecastController extends Controller
 
         $users = User::query()
             ->where('active', true)
+            ->whereIn('role', [User::ROLE_ADMIN, User::ROLE_TEAM])
             ->with(['tasks.column.project', 'tasks.phase.project'])
             ->orderBy('name')
             ->get();
@@ -189,6 +190,10 @@ class TeamCapacityForecastController extends Controller
 
         $history = TimeForecast::query()
             ->with('user')
+            ->whereHas('user', fn ($query) => $query->whereIn(
+                'role',
+                [User::ROLE_ADMIN, User::ROLE_TEAM]
+            ))
             ->whereDate(
                 'week_start',
                 '<',

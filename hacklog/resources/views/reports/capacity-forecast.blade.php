@@ -65,7 +65,7 @@
                 {{ $totals[0]['submitted'] }} / {{ $totalUsers }}
             </div>
             <div class="text-xs text-zinc-500 mt-1">
-                Active users with forecasts
+                Active team members and admins with forecasts
             </div>
         </div>
 
@@ -106,7 +106,7 @@
 
         <select id="capacity-filter"
                 class="hl-select !w-auto !text-xs">
-            <option value="all">All active users</option>
+            <option value="all">All team members and admins</option>
             <option value="low">Low workload this week</option>
             <option value="missing">Missing current forecast</option>
             <option value="overdue">Has overdue tasks</option>
@@ -283,7 +283,7 @@
         Task counts do not measure estimated effort.
         Tasks spanning multiple weeks are counted in each applicable week.
         Team totals include shared task assignments.
-        Summary metrics and totals represent all active users, regardless of the staff filter.
+        Summary metrics and totals represent all active team members and admins, regardless of the staff filter.
     </p>
 
     {{-- Historical forecasts --}}
