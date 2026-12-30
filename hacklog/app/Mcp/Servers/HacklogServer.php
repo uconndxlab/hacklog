@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Servers;
 
+use App\Mcp\Tools\AddTaskCommentTool;
 use App\Mcp\Tools\ClaimTaskTool;
 use App\Mcp\Tools\CreateTaskTool;
 use App\Mcp\Tools\GetProjectTool;
@@ -28,6 +29,7 @@ class HacklogServer extends Server
         CreateTaskTool::class,
         UpdateTaskTool::class,
         ClaimTaskTool::class,
+        AddTaskCommentTool::class,
         SubmitIntakeTool::class,
     ];
 }

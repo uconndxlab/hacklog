@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Jobs\ProcessProjectIntakeJob;
 use App\Jobs\SendProjectSlackTaskSummaryJob;
 use App\Mcp\Servers\HacklogServer;
+use App\Mcp\Tools\AddTaskCommentTool;
 use App\Mcp\Tools\ClaimTaskTool;
 use App\Mcp\Tools\CreateTaskTool;
 use App\Mcp\Tools\GetProjectTool;
@@ -61,6 +62,7 @@ class McpServerTest extends TestCase
             'create_task',
             'update_task',
             'claim_task',
+            'add_task_comment',
             'submit_intake',
         ]);
     }
@@ -406,5 +408,71 @@ class McpServerTest extends TestCase
             SendProjectSlackTaskSummaryJob::class,
             fn (SendProjectSlackTaskSummaryJob $job): bool => $job->projectId === $claimProject->id
         );
+    }
+
+    public function test_team_user_can_add_task_comment_and_client_is_blocked(): void
+    {
+        $team = User::factory()->create(['role' => User::ROLE_TEAM, 'active' => true]);
+        $client = User::factory()->create(['role' => User::ROLE_CLIENT, 'active' => true]);
+
+        $project = Project::create([
+            'name' => 'Commentable Project',
+            'status' => Project::STATUS_ACTIVE,
+        ]);
+        ProjectShare::create([
+            'project_id' => $project->id,
+            'shareable_type' => 'user',
+            'shareable_id' => $client->id,
+        ]);
+        $column = $project->columns()->create(['name' => 'Backlog', 'position' => 0]);
+        $task = $column->tasks()->create([
+            'title' => 'Task needing feedback',
+            'status' => 'active',
+            'position' => 0,
+        ]);
+
+        // Team user can add a comment
+        HacklogServer::actingAs($team)
+            ->tool(AddTaskCommentTool::class, [
+                'task_id' => $task->id,
+                'body' => '  Checked logs, deploying fix next.  ',
+            ])
+            ->assertOk()
+            ->assertSee('Checked logs, deploying fix next.');
+
+        $this->assertDatabaseHas('task_comments', [
+            'task_id' => $task->id,
+            'user_id' => $team->id,
+            'body' => 'Checked logs, deploying fix next.',
+        ]);
+
+        // Empty body is rejected
+        HacklogServer::actingAs($team)
+            ->tool(AddTaskCommentTool::class, [
+                'task_id' => $task->id,
+                'body' => '   ',
+            ])
+            ->assertHasErrors();
+
+        // Over 1000 chars is rejected
+        HacklogServer::actingAs($team)
+            ->tool(AddTaskCommentTool::class, [
+                'task_id' => $task->id,
+                'body' => str_repeat('a', 1001),
+            ])
+            ->assertHasErrors();
+
+        // Client account is read-only and blocked
+        HacklogServer::actingAs($client)
+            ->tool(AddTaskCommentTool::class, [
+                'task_id' => $task->id,
+                'body' => 'Client trying to comment',
+            ])
+            ->assertHasErrors();
+
+        $this->assertDatabaseMissing('task_comments', [
+            'task_id' => $task->id,
+            'user_id' => $client->id,
+        ]);
     }
 }
