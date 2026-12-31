@@ -77,6 +77,8 @@
                         </div>
                     </div>
 
+                    @include('projects.partials.strategic-theme', ['project' => null])
+
                     @include('projects.partials.slack-fields', ['project' => null])
 
                     @if(!auth()->user()->isClient())

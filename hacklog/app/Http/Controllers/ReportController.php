@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Department;
 use App\Models\MajorOffice;
 use App\Models\Project;
+use App\Models\StrategicTheme;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +15,8 @@ class ReportController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = Project::query();
+        $visible = Project::visibleTo($request->user());
+        $query = (clone $visible)->forStrategicTheme($request->query('theme'));
 
         $search = trim((string) $request->query('search', ''));
         if ($search !== '') {
@@ -78,7 +80,7 @@ class ReportController extends Controller
 
         $projects = $listQuery->get();
 
-        $statusCounts = Project::query()
+        $statusCounts = (clone $visible)
             ->select('status', DB::raw('COUNT(*) as projects_count'))
             ->groupBy('status')
             ->get()
@@ -91,7 +93,7 @@ class ReportController extends Controller
             ->sortBy(fn ($row) => array_search($row->value, $statusValues, true))
             ->values();
 
-        $typeCounts = Project::query()
+        $typeCounts = (clone $visible)
             ->whereNotNull('project_type')
             ->select('project_type', DB::raw('COUNT(*) as projects_count'))
             ->groupBy('project_type')
@@ -105,7 +107,21 @@ class ReportController extends Controller
             ->sortBy(fn ($row) => array_search($row->value, $typeValues, true))
             ->values();
 
+        // Like the status and type charts, the distribution ignores inventory filters.
+        $themeLabels = StrategicTheme::filterLabels($request->user());
+        $totals = (clone $visible)->select('strategic_theme_id', DB::raw('COUNT(*) as total'))
+            ->groupBy('strategic_theme_id')->pluck('total', 'strategic_theme_id');
+        $themeCounts = collect($themeLabels)->map(function ($label, $value) use ($totals) {
+            return (object) [
+                'value' => (string) $value,
+                'label' => $label,
+                'projects_count' => (int) $totals->get($value === 'none' ? '' : $value, 0),
+            ];
+        })->where('projects_count', '>', 0)->values();
+
         return view('reports.inventory', [
+            'themeLabels' => $themeLabels,
+            'themeCounts' => $themeCounts,
             'projects' => $projects,
             'summary' => $summary,
             'statusCounts' => $statusCounts,

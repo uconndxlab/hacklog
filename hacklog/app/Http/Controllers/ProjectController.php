@@ -7,11 +7,13 @@ use App\Models\MajorOffice;
 use App\Models\Project;
 use App\Models\ProjectActivity;
 use App\Models\ProjectStatus;
+use App\Models\StrategicTheme;
 use App\Models\Tag;
 use App\Models\Task;
 use App\Models\TaskActivity;
 use App\Models\User;
 use App\Services\ProjectSlackNotificationService;
+use App\Services\ProjectThemeAssignment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -31,6 +33,7 @@ class ProjectController extends Controller
         'lead',
         'lane',
         'department',
+        'theme',
         'tag',
     ];
 
@@ -321,7 +324,7 @@ class ProjectController extends Controller
             return true;
         }
 
-        foreach (['time', 'owner', 'lead', 'lane', 'department', 'tag'] as $key) {
+        foreach (['time', 'owner', 'lead', 'lane', 'department', 'theme', 'tag'] as $key) {
             if (($filters[$key] ?? '') !== '') {
                 return true;
             }
@@ -338,7 +341,7 @@ class ProjectController extends Controller
      */
     protected function buildFilteredProjectsQuery(User $user, array $filters, array $with = [])
     {
-        $query = Project::visibleTo($user)->with($with);
+        $query = Project::visibleTo($user)->forStrategicTheme($filters['theme'] ?? null)->with($with);
 
         $scope = $filters['scope'] ?? 'all';
         $hasStatusFilter = array_key_exists('status', $filters);
@@ -551,7 +554,8 @@ class ProjectController extends Controller
 
         $departments = Department::orderBy('name')->get();
         $projectLeads = User::query()
-            ->whereHas('projectShares', fn ($shares) => $shares->where('is_leader', true))
+            ->whereHas('projectShares', fn ($shares) => $shares->where('is_leader', true)
+                ->whereHas('project', fn ($projects) => $projects->visibleTo($user)))
             ->orderBy('name')
             ->get();
         $ownerOptions = $user->isAdmin()
@@ -565,6 +569,7 @@ class ProjectController extends Controller
             'projectsCount' => $projectsCount,
             'statusDefinitions' => $statusDefinitions,
             'activeViewStatuses' => $activeViewStatuses,
+            'themeLabels' => StrategicTheme::filterLabels($user),
             'tagOptions' => $tagOptions,
             'departments' => $departments,
             'projectLeads' => $projectLeads,
@@ -606,6 +611,7 @@ class ProjectController extends Controller
 
         return view('projects.create', array_merge(
             compact('availableTags'),
+            ['strategicThemes' => ProjectThemeAssignment::options(auth()->user())],
             $this->classificationFormData()
         ));
     }
@@ -616,6 +622,7 @@ class ProjectController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
+            ...ProjectThemeAssignment::rules($request),
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
             'status' => ['required', Rule::in(Project::statusValues())],
@@ -648,7 +655,7 @@ class ProjectController extends Controller
         $projectData['slack_channel_id'] = trim((string) ($validated['slack_channel_id'] ?? '')) ?: null;
         $projectData['slack_bot_enabled'] = (bool) ($validated['slack_bot_enabled'] ?? false);
 
-        $project = Project::create($projectData);
+        $project = ProjectThemeAssignment::save($request->user(), null, $projectData, $validated);
 
         if ($request->has('tags_sync') && $this->canManageProjectTags(auth()->user())) {
             $this->syncProjectTagsFromRequest($project, $request);
@@ -694,6 +701,9 @@ class ProjectController extends Controller
      */
     public function show(Project $project)
     {
+        abort_unless($project->isSharedWith(auth()->user()), 404);
+        $project->load('strategicTheme');
+
         // Load phases (exclude completed by default)
         $project->load(['phases' => function ($query) {
             $query->where('status', '!=', 'completed')
@@ -2149,6 +2159,7 @@ class ProjectController extends Controller
 
         return view('projects.edit', array_merge(
             compact('project', 'availableTags'),
+            ['strategicThemes' => ProjectThemeAssignment::options(auth()->user(), $project)],
             $this->classificationFormData($project)
         ));
     }
@@ -2296,6 +2307,7 @@ class ProjectController extends Controller
     public function update(Request $request, Project $project)
     {
         $validated = $request->validate([
+            ...ProjectThemeAssignment::rules($request, $project),
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
             'status' => ['required', Rule::in(Project::statusValues())],
@@ -2329,7 +2341,7 @@ class ProjectController extends Controller
         $projectData['slack_channel_id'] = trim((string) ($validated['slack_channel_id'] ?? '')) ?: null;
         $projectData['slack_bot_enabled'] = (bool) ($validated['slack_bot_enabled'] ?? false);
 
-        $project->update($projectData);
+        $project = ProjectThemeAssignment::save($request->user(), $project, $projectData, $validated);
 
         $tagChanges = null;
         if ($request->has('tags_sync') && $this->canManageProjectTags(auth()->user())) {

@@ -47,7 +47,7 @@
     </script>
 
     @php
-        $configActive = request()->routeIs('tags.*', 'departments.*', 'major-offices.*', 'project-statuses.*', 'project-types.*');
+        $configActive = request()->routeIs('tags.*', 'departments.*', 'major-offices.*', 'project-statuses.*', 'project-types.*', 'strategic-themes.*');
         $userInitials = '';
         if (Auth::check()) {
             $parts = preg_split('/\s+/', trim((string) Auth::user()->name));
@@ -313,6 +313,20 @@
                                     <span class="hl-sidebar-label truncate">Project Types</span>
                                 </a>
                             </li>
+                            @can('admin')
+                                <li>
+                                    <a href="{{ route('strategic-themes.index') }}"
+                                       class="hl-nav-item {{ request()->routeIs('strategic-themes.*') ? 'is-active' : '' }}"
+                                       title="Strategic Themes">
+                                        <svg class="hl-nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+                                            <circle cx="10" cy="10" r="7.5"/>
+                                            <circle cx="10" cy="10" r="4"/>
+                                            <circle cx="10" cy="10" r="1"/>
+                                        </svg>
+                                        <span class="hl-sidebar-label truncate">Strategic Themes</span>
+                                    </a>
+                                </li>
+                            @endcan
                         </ul>
                     </div>
                 @endif

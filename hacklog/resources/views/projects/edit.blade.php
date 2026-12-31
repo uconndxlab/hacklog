@@ -98,6 +98,8 @@
                         </div>
                     </div>
 
+                    @include('projects.partials.strategic-theme', ['project' => $project])
+
                     @include('projects.partials.slack-fields', ['project' => $project])
 
                     @if(!auth()->user()->isClient())

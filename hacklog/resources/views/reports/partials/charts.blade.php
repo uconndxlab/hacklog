@@ -1,4 +1,4 @@
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
+<div class="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-4 gap-4 mb-5">
     <div class="hl-card h-full p-4">
         <h2 class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2 m-0">All Projects by Status</h2>
         @if($statusCounts->isEmpty())
@@ -15,12 +15,20 @@
             <div id="type-chart" style="min-height: 220px;"></div>
         @endif
     </div>
+    <div class="hl-card h-full p-4">
+        <h2 class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2 m-0">All Projects by Strategic Theme</h2>
+        @if($themeCounts->isEmpty())
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 m-0">No projects to chart.</p>
+        @else
+            <div id="theme-chart" style="min-height: 220px;"></div>
+        @endif
+    </div>
     <div>
         @include('reports.partials.summary')
     </div>
 </div>
 
-@if($statusCounts->isNotEmpty() || $typeCounts->isNotEmpty())
+@if($statusCounts->isNotEmpty() || $typeCounts->isNotEmpty() || $themeCounts->isNotEmpty())
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/apexcharts@3/dist/apexcharts.min.js"></script>
 <script>
@@ -125,6 +133,21 @@
             @json(request('type') ?: null),
             'type'
         );
+    }
+
+    const themeEl = document.getElementById('theme-chart');
+    const themeSlices = @json($themeCounts);
+    if (themeEl && themeSlices.length) {
+        // ApexCharts renders legend and tooltip labels as HTML.
+        const text = document.createElement('span');
+        themeSlices.forEach(function (slice) {
+            text.textContent = slice.label;
+            slice.label = text.innerHTML;
+        });
+        const palette = themeSlices.map(function (slice, i) {
+            return slice.value === 'none' ? '#71717a' : typePalette[i % typePalette.length];
+        });
+        pieOptions(themeEl, themeSlices, palette, @json(request('theme') ?: null), 'theme');
     }
 }());
 </script>

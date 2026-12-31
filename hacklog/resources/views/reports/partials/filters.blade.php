@@ -7,6 +7,10 @@
     };
 
     $chips = [];
+    $themeFilter = request()->query('theme');
+    if (is_string($themeFilter) && $themeFilter !== '') {
+        $chips[] = ['label' => $themeLabels[$themeFilter] ?? 'Unknown theme', 'url' => route('reports.index', $filterQuery(['theme']))];
+    }
     if (request()->filled('status') && isset($statusLabels[request('status')])) {
         $chips[] = ['label' => $statusLabels[request('status')], 'url' => route('reports.index', $filterQuery(['status']))];
     }
@@ -38,7 +42,7 @@
     <form method="GET" action="{{ route('reports.index') }}" id="report-filter-form">
         <input type="hidden" name="sort" value="{{ request('sort', 'name') }}">
         <input type="hidden" name="direction" value="{{ request('direction', 'asc') }}">
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-2.5 items-end">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-9 gap-2.5 items-end">
             <div>
                 <label for="status" class="hl-label !text-xs !mb-1">Status</label>
                 <select id="status" name="status" class="hl-select !py-1.5 !text-xs" onchange="this.form.submit()">
@@ -90,6 +94,15 @@
                     <option value="">All</option>
                     <option value="1" @selected(request('grant') === '1')>Funded</option>
                     <option value="0" @selected(request('grant') === '0')>No grant</option>
+                </select>
+            </div>
+            <div>
+                <label for="theme" class="hl-label !text-xs !mb-1">Strategic Theme</label>
+                <select id="theme" name="theme" class="hl-select !py-1.5 !text-xs" onchange="this.form.submit()">
+                    <option value="">All Themes</option>
+                    @foreach($themeLabels as $value => $label)
+                        <option value="{{ $value }}" @selected($themeFilter === (string) $value)>{{ $label }}</option>
+                    @endforeach
                 </select>
             </div>
             <div class="col-span-2">

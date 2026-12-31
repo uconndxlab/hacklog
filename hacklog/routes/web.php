@@ -14,7 +14,9 @@ use App\Http\Controllers\ProjectFavoriteController;
 use App\Http\Controllers\ProjectIntakeController;
 use App\Http\Controllers\ProjectResourceController;
 use App\Http\Controllers\ProjectStatusController;
+use App\Http\Controllers\ProjectStrategicThemeController;
 use App\Http\Controllers\ProjectTypeController;
+use App\Http\Controllers\StrategicThemeController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\SearchController;
@@ -77,6 +79,7 @@ Route::middleware('auth')->group(function () {
 
     // Admin-only: User management and task cleanup
     Route::middleware('admin')->group(function () {
+        Route::resource('strategic-themes', StrategicThemeController::class)->only(['index', 'store', 'update']);
         Route::resource('users', UsersController::class)->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);
         Route::get('users/{user}', [UserProfileController::class, 'show'])->name('users.show');
         Route::post('users/search', [UsersController::class, 'searchUsers'])->name('users.search');
@@ -103,6 +106,8 @@ Route::middleware('auth')->group(function () {
     Route::resource('project-types', ProjectTypeController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::get('projects/kanban', [ProjectController::class, 'kanban'])->name('projects.kanban');
     Route::patch('projects/{project}/status', [ProjectController::class, 'moveProjectStatus'])->name('projects.status.move');
+    Route::get('projects/{project}/strategic-theme', [ProjectStrategicThemeController::class, 'show'])->name('projects.strategic-theme.show');
+    Route::patch('projects/{project}/strategic-theme', [ProjectStrategicThemeController::class, 'update'])->name('projects.strategic-theme.update');
     Route::resource('projects', ProjectController::class);
     Route::get('projects/{project}/merge', [ProjectController::class, 'merge'])->name('projects.merge');
     Route::get('projects/{project}/merge-targets/{target}/phases', [ProjectController::class, 'mergeTargetPhases'])->name('projects.merge-target-phases');

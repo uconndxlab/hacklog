@@ -1,7 +1,7 @@
 @php
     $favoriteProjectIds = $favoriteProjectIds ?? [];
     $filters = $filters ?? [];
-    $hasActiveFilters = $hasActiveFilters ?? request()->hasAny(['search', 'scope', 'status', 'time', 'owner', 'lead', 'lane', 'department', 'tag']);
+    $hasActiveFilters = $hasActiveFilters ?? request()->hasAny(['search', 'scope', 'status', 'time', 'owner', 'lead', 'lane', 'department', 'theme', 'tag']);
     $projectStatusLabels = \App\Models\Project::statusLabels();
     $projectStatusColors = \App\Models\Project::statusColors();
 

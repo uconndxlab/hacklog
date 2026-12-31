@@ -7,6 +7,18 @@
     @include('projects.partials.project-nav', ['currentView' => 'home'])
 
     <div class="space-y-6">
+        @if($project->strategicTheme)
+            <section class="hl-card">
+                <div class="hl-card-body flex flex-wrap items-center gap-2">
+                    <h2 class="text-sm font-medium text-zinc-500 dark:text-zinc-400 m-0">Strategic Theme</h2>
+                    <span class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{{ $project->strategicTheme->name }}</span>
+                    @unless($project->strategicTheme->active)
+                        <span class="hl-badge hl-badge-zinc">Inactive</span>
+                    @endunless
+                </div>
+            </section>
+        @endif
+
         @if($project->description)
             <div class="hl-card">
                 <div class="hl-card-body">
