@@ -186,6 +186,28 @@
             </div>
         @endif
 
+        <div class="flex items-center gap-1.5">
+            <label for="filter-theme" class="text-xs font-medium text-zinc-500 dark:text-zinc-400 whitespace-nowrap m-0">Strategic Theme</label>
+            <select id="filter-theme" name="theme" class="hl-select !w-auto max-w-xs !py-1.5 !text-[13px]"
+                    @if($isHtmxList)
+                        hx-get="{{ route('projects.index') }}"
+                        hx-trigger="change"
+                        hx-target="#projects-list"
+                        hx-include="#projects-filter-form"
+                        hx-push-url="true"
+                    @else
+                        onchange="this.form.requestSubmit()"
+                    @endif>
+                <option value="">All Themes</option>
+                @if(($filters['theme'] ?? '') !== '' && !isset($themeLabels[$filters['theme']]))
+                    <option value="{{ $filters['theme'] }}" selected>Unavailable theme</option>
+                @endif
+                @foreach($themeLabels as $value => $label)
+                    <option value="{{ $value }}" @selected(($filters['theme'] ?? '') === (string) $value)>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+
         {{-- Lane --}}
         <div class="flex items-center gap-1.5">
             <label for="filter-lane" class="text-xs font-medium text-zinc-500 dark:text-zinc-400 whitespace-nowrap m-0">Lane</label>

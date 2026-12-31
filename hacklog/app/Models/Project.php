@@ -127,6 +127,7 @@ class Project extends Model
         'status',
         'staffing_model',
         'project_type',
+        'strategic_theme_id',
         'department_id',
         'nested_department_id',
         'major_office_id',
@@ -208,6 +209,11 @@ class Project extends Model
     public function tags(): BelongsToMany
     {
         return $this->belongsToMany(Tag::class)->withTimestamps();
+    }
+
+    public function strategicTheme(): BelongsTo
+    {
+        return $this->belongsTo(StrategicTheme::class);
     }
 
     public function department(): BelongsTo
@@ -351,6 +357,23 @@ class Project extends Model
     public function laneLabel(): ?string
     {
         return self::LANE_LABELS[$this->lane] ?? null;
+    }
+
+    public function scopeForStrategicTheme(Builder $query, mixed $theme): Builder
+    {
+        if ($theme === null || $theme === '') {
+            return $query;
+        }
+
+        if ($theme === 'none') {
+            return $query->whereNull('projects.strategic_theme_id');
+        }
+
+        if (! is_string($theme) || ! ctype_digit($theme) || (int) $theme < 1) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->where('projects.strategic_theme_id', $theme);
     }
 
     public function scopeWithTag(Builder $query, int $tagId): Builder
